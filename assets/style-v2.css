@@ -9,3 +9,19 @@ table.player-table th.identity,table.player-table td.name,table.player-table td.
 /* 所有战报表格标题统一水平、垂直居中；不改变正文数值对齐或排序高亮。 */
 table thead th{ text-align:center; vertical-align:middle; }
 table.player-table thead th,table.history-table thead th,.squads table thead th{ text-align:center; vertical-align:middle; }
+
+/* 双方职业对比：蓝方/红方沿用综合数据配色，均值重点单独加深。 */
+.versus-role-table thead th:nth-child(n+2):nth-child(-n+4){background:#e1e8fa;color:#4359a0}
+.versus-role-table thead th:nth-child(n+5):nth-child(-n+7){background:#f9e4e5;color:#b8484b}
+.versus-role-table tbody td:nth-child(n+2):nth-child(-n+4){background:#f3f6fd}
+.versus-role-table tbody td:nth-child(n+5):nth-child(-n+7){background:#fdf3f3}
+.versus-role-table tbody tr:nth-child(even) td:nth-child(n+2):nth-child(-n+4){background:#eaf0fb}
+.versus-role-table tbody tr:nth-child(even) td:nth-child(n+5):nth-child(-n+7){background:#faeaea}
+.versus-role-table tbody td:nth-child(2){color:#4359a0;font-weight:600}
+.versus-role-table tbody td:nth-child(5){color:#b8484b;font-weight:600}
+.versus-role-table th:nth-child(2),.versus-role-table td:nth-child(2){border-left:2px solid #bac9ee}
+.versus-role-table th:nth-child(5),.versus-role-table td:nth-child(5){border-left:3px solid #dcb0b2}
+.versus-role-table tbody td:nth-child(4).metric-selected{box-shadow:none;background:#e0e8fa}
+.versus-role-table tbody td:nth-child(7).metric-selected{box-shadow:none;background:#f7dfe1}
+.versus-role-table tbody tr:nth-child(even) td:nth-child(4).metric-selected{background:#d6e1f7}
+.versus-role-table tbody tr:nth-child(even) td:nth-child(7).metric-selected{background:#f2d4d7}

@@ -28,3 +28,11 @@ table.player-table thead th,table.history-table thead th,.squads table thead th{
 
 /* 双方职业对比：标题、职业名称及所有数据统一居中。 */
 .versus-role-table th,.versus-role-table td{ text-align:center; vertical-align:middle; }
+
+/* 双方个人排行榜：点击职业筛选，可再次点击或清除。 */
+#versusRank{scroll-margin-top:64px}
+.versus-role-filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:9px 14px;border-bottom:1px solid #edf0f4}
+.versus-role-filter button{font-size:12px;padding:4px 10px}
+.role-filter-link{border:1px solid transparent;background:transparent;color:inherit;font-size:inherit;font-weight:inherit;padding:4px 7px;border-radius:5px;cursor:pointer;white-space:nowrap}
+.role-filter-link:hover,.role-filter-link:focus-visible{background:#e8edfc;color:#344d94;border-color:#b8c5e6}
+.role-filter-link.active{background:#e1e8fa;color:#344d94;border-color:#a9b9e1;font-weight:600}

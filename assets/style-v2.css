@@ -46,3 +46,8 @@ table.player-table thead th,table.history-table thead th,.squads table thead th{
 .rank-active-filters{margin-top:0;gap:8px}
 .rank-active-filters .role-filter-link{font-size:12px}
 .player-table .group .role-filter-link{font-size:inherit}
+
+/* 分队名称拆成战团和小队两个独立点击区域。 */
+.rank-squad-links{display:inline-flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap}
+.rank-squad-links .role-filter-link{padding:4px 3px;line-height:1.4}
+.rank-squad-separator{opacity:.75;pointer-events:none}

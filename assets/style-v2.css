@@ -41,3 +41,8 @@ table.player-table thead th,table.history-table thead th,.squads table thead th{
 .guild-filter-link{border:1px solid transparent;cursor:pointer;line-height:1.4;font-weight:600}
 .guild-filter-link.home:hover,.guild-filter-link.home:focus-visible,.guild-filter-link.home.active{border-color:#91a5d7;background:#dce6fa;color:#344d94}
 .guild-filter-link.away:hover,.guild-filter-link.away:focus-visible,.guild-filter-link.away.active{border-color:#d99b9e;background:#f6d8da;color:#a23c40}
+
+/* 单方排行点击筛选，与双方排行保持一致。 */
+.rank-active-filters{margin-top:0;gap:8px}
+.rank-active-filters .role-filter-link{font-size:12px}
+.player-table .group .role-filter-link{font-size:inherit}

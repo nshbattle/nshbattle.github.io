@@ -25,3 +25,6 @@ table.player-table thead th,table.history-table thead th,.squads table thead th{
 .versus-role-table tbody td:nth-child(7).metric-selected{box-shadow:none;background:#f7dfe1}
 .versus-role-table tbody tr:nth-child(even) td:nth-child(4).metric-selected{background:#d6e1f7}
 .versus-role-table tbody tr:nth-child(even) td:nth-child(7).metric-selected{background:#f2d4d7}
+
+/* 双方职业对比：标题、职业名称及所有数据统一居中。 */
+.versus-role-table th,.versus-role-table td{ text-align:center; vertical-align:middle; }

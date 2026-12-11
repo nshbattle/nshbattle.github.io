@@ -36,3 +36,8 @@ table.player-table thead th,table.history-table thead th,.squads table thead th{
 .role-filter-link{border:1px solid transparent;background:transparent;color:inherit;font-size:inherit;font-weight:inherit;padding:4px 7px;border-radius:5px;cursor:pointer;white-space:nowrap}
 .role-filter-link:hover,.role-filter-link:focus-visible{background:#e8edfc;color:#344d94;border-color:#b8c5e6}
 .role-filter-link.active{background:#e1e8fa;color:#344d94;border-color:#a9b9e1;font-weight:600}
+
+/* 帮会标签可筛选，保留蓝红区分。 */
+.guild-filter-link{border:1px solid transparent;cursor:pointer;line-height:1.4;font-weight:600}
+.guild-filter-link.home:hover,.guild-filter-link.home:focus-visible,.guild-filter-link.home.active{border-color:#91a5d7;background:#dce6fa;color:#344d94}
+.guild-filter-link.away:hover,.guild-filter-link.away:focus-visible,.guild-filter-link.away.active{border-color:#d99b9e;background:#f6d8da;color:#a23c40}

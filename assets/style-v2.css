@@ -187,9 +187,10 @@ tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
 }
 
 @media screen{
- .battle-layout{display:grid;grid-template-columns:168px minmax(0,1fr);gap:16px;align-items:start;margin-top:12px}
+ .battle-layout{margin-top:12px}
+ .directory-rail{position:sticky;top:12px;height:0;z-index:7}
  .battle-content{min-width:0}
- .battle-menu{position:sticky;top:12px;background:white;border-radius:12px;overflow:auto;max-height:calc(100dvh - 24px);box-shadow:0 3px 14px #2336510c;border:1px solid #d9e0ed;z-index:7}
+ .battle-menu{position:absolute;right:calc(100% + 12px);width:168px;top:0;background:white;border-radius:12px;overflow:auto;max-height:calc(100dvh - 24px);box-shadow:0 3px 14px #2336510c;border:1px solid #d9e0ed;z-index:7}
  .directory-title,#directoryToggle{background:#273957;color:white;padding:13px 16px;font-size:15px;font-weight:650}
  .directory-title span{margin-right:6px;color:#bfd1f6}
  #directoryToggle{display:none}
@@ -205,19 +206,18 @@ tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
  .menu-sort select,.menu-sort button{min-width:0;font-size:12px;padding:6px 4px}
  #directoryBody>button{width:100%;font-size:13px;color:#365389;background:#f5f8fd;border:0}
 }
-@media screen and (max-width:1330px){
- .battle-content .stat-wide{display:none}
- .battle-content .stat-narrow{display:table}
- .battle-content .stat-narrow :is(th,td){padding:5px 2px;font-size:13px}
-}
-@media screen and (max-width:980px){
- .battle-layout{display:block}
- .battle-menu{top:5px;margin-bottom:9px;border:0;border-radius:8px;max-height:calc(100dvh - 10px)}
+
+@media screen and (max-width:2239px){
+ .battle-menu{right:auto;left:calc(-1 * clamp(24px,50vw - 938px,176px));width:auto;border:0;border-radius:0 9px 9px 0;box-shadow:0 2px 8px #2336511a}
  .directory-title,#directoryToggle[aria-expanded=false]+#directoryBody{display:none}
- #directoryToggle{display:flex;width:100%;align-items:center;justify-content:space-between;border:0;font-size:13px;padding:10px 14px}
- #directoryLabel{font-weight:400;color:#dbe7ff}
- #directoryLabel:after{content:' ▾'}
- [aria-expanded=true] #directoryLabel:after{content:' ▴'}
- .battle-menu nav{grid-template-columns:repeat(2,minmax(0,1fr))}
- .battle-menu nav button{gap:6px;padding:10px 6px;font-size:12px}
+ #directoryToggle{display:flex;flex-direction:column;align-items:center;gap:5px;width:clamp(22px,50vw - 940px,36px);font-size:13px;line-height:1.35;padding:11px 1px;word-break:break-all;border:0;border-radius:0}
+ #directoryToggle[aria-expanded=false]{writing-mode:vertical-rl;flex-direction:row;justify-content:center;min-height:76px}
+ #directoryToggle[aria-expanded=true]{width:100%;flex-direction:row;padding:10px 14px}
+ #directoryToggle[aria-expanded=true]:after{content:'×';margin-left:auto;font-size:17px}
+ #directoryBody{width:182px}
+ .battle-menu:has([aria-expanded=true]){box-shadow:0 6px 26px #162b5050}
+}
+@media screen and (max-width:1000px){
+ .battle-menu{left:-12px}
+ #directoryToggle[aria-expanded=false]{width:24px;font-size:12px}
 }

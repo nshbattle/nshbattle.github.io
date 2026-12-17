@@ -201,25 +201,25 @@ function overviewGrid(left,right,a,b,pair=false){
 
 const battleSections=[['overview','综合数据'],['tower','推塔对比'],['duel','同职对位'],['best','各职业第一'],['jobs','职业总量与人均'],['versusRank','个人排行']];
 function battleMenu(){
- return `<aside id="battleMenu" class="battle-menu no-print">
+ return `<div class="directory-rail no-print"><aside id="battleMenu" class="battle-menu no-print">
  <div class="directory-title"><span aria-hidden="true">☰</span> 对比目录</div>
- <button id="directoryToggle" aria-expanded="false" aria-controls="directoryBody">☰　对比目录 <span id="directoryLabel">综合数据</span></button>
+ <button id="directoryToggle" aria-label="对比目录" aria-expanded="false" aria-controls="directoryBody"><span aria-hidden="true">☰</span> 目录</button>
  <div id="directoryBody"><nav aria-label="对比页快速跳转">${battleSections.map(([id,label],i)=>`<button data-section="${id}" ${i===0?'aria-current="location"':''}><span>0${i+1}</span>${label}</button>`).join('')}</nav>
  <div class="menu-sort"><label for="battleSort">排行排序</label><select id="battleSort">${options(metrics,sortKey)}</select><button data-sort="${sortKey}">${dir<0?'↓ 降序':'↑ 升序'}</button></div>
- <button data-action="top">↑ 回顶部</button></div></aside>`
+ <button data-action="top">↑ 回顶部</button></div></aside></div>`
 }
 function jumpBattle(id){
  const target=$(id),toggle=$('directoryToggle');
  if(!target||!toggle)return;
  toggle.setAttribute('aria-expanded','false');
- target.style.scrollMarginTop=(toggle.offsetHeight+16)+'px';
+ target.style.scrollMarginTop='12px';
  target.scrollIntoView({block:'start'});
  updateDirectory()
 }
 function updateDirectory(){
  const menu=$('battleMenu');
  if(!menu||tab!==5)return;
- const edge=$('directoryToggle').offsetHeight+32;
+ const edge=32;
  let current=battleSections[0];
  for(const item of battleSections)if($(item[0])?.getBoundingClientRect().top<=edge)current=item;
  if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-2)current=battleSections.at(-1);
@@ -227,7 +227,7 @@ function updateDirectory(){
  if(active?.dataset.section===current[0])return;
  active?.removeAttribute('aria-current');
  menu.querySelector(`[data-section="${current[0]}"]`).setAttribute('aria-current','location');
- $('directoryLabel').textContent=current[1]
+ $('directoryToggle').title='对比目录 · '+current[1]
 }
 let directoryFrame=0;
 function scheduleDirectory(){

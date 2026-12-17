@@ -75,3 +75,53 @@ tr[data-jump]{cursor:pointer}
 h3 .group-link{font-size:12px;margin-left:8px}
 tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
 #group-summary:focus,[id^="detail-"]:focus{outline:2px solid #90a9e4;outline-offset:1px}
+
+/* 复盘工具与按需分析 */
+.tools,.star-row,.modal-top,.recap{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 15px}
+.tools button,.toolbar button,.star-row button,.modal-top button,.recap button{padding:6px 11px;font-size:13px}
+.tools [aria-pressed=true]{background:#384d89;color:white;border-color:#384d89}
+.tools label{display:inline-flex;align-items:center;gap:4px}
+.star-row{border-bottom:1px solid var(--line);justify-content:space-between}
+.starred:before{content:"★ ";color:#aa7213}
+.recap button{margin-left:auto}
+.extra-table{width:100%;white-space:nowrap;min-width:0;table-layout:auto}
+.extra-table td:first-child{font-weight:600}
+.extra .tools>.scroll{flex:1 0 100%;min-width:0}
+.extra .scroll,.modal-body .scroll{max-height:62vh}
+.meter{min-width:65px;padding-bottom:5px;background:linear-gradient(to right,#91afe5 var(--pct),#edf1f8 var(--pct)) left bottom/100% 4px no-repeat}
+#quick{width:min(960px,96vw);max-height:90dvh;border:0;border-radius:14px;background:var(--bg);padding:0;color:var(--ink);box-shadow:0 20px 70px #16223c33}
+#quick::backdrop{background:#13203977}
+.modal-top{position:sticky;top:0;background:#242b3c;color:white;justify-content:space-between;z-index:6}
+.modal-top button{background:transparent;color:white;border-color:#77829a}
+.modal-body{padding:12px}
+.modal-body .tools{padding:8px 4px}
+.modal-body .panel .tools{padding:10px 14px}
+#goTop{position:fixed;bottom:18px;right:18px;z-index:8;background:#344779;color:white;border:0;box-shadow:0 4px 15px #1a244733}
+@media screen{
+ .long-list,.scroll:has(.history-table){max-height:68vh}
+ .scroll thead th{position:sticky;top:0;z-index:2;background-color:#eff3f8}
+ .player-table td.name,.player-table th.pin{position:sticky;left:0;z-index:1;background-color:white;box-shadow:1px 0 var(--line)}
+ .player-table tbody tr:nth-child(even) td.name{background-color:#f7f9fc}
+ .player-table th.pin{z-index:3;background:#eff3f8}
+ .scroll table{border-collapse:separate;border-spacing:0}
+ .scroll thead th.metric-selected{background-color:#dfe5fa}
+ .scroll thead th.attack{background-color:#fff1cd}
+ .scroll thead th.defense{background-color:#e0effc}
+ .toolbar label{min-width:0;max-width:100%}
+ .toolbar select{max-width:calc(100% - 38px)}
+ .toolbar [data-action=league]{color:#364d8e;background:#eff3ff;border-color:#c6d2ef}
+ .squads .player-table td.name{z-index:1}
+}
+@media(max-width:700px){
+ .tools,.toolbar,.recap{gap:6px;padding:9px}
+ .toolbar .spacer{display:none}
+ .toolbar button,.tools button{font-size:12px;padding:7px 8px}
+ .modal-body{padding:7px}
+ #quick{max-width:98vw}
+ .modal-body .extra-table td,.modal-body .extra-table th{font-size:12px;padding:8px}
+ .tools select{max-width:58vw}
+ .group-link{font-size:12px}
+}
+@media print{#goTop,#quick,.tools button,.recap button{display:none!important}.extra .scroll{max-height:none}}
+
+@media(max-width:700px){.squads .scroll .player-table{min-width:826px}.toolbar label:first-child{width:100%}.toolbar label:first-child select{width:calc(100% - 38px)}}

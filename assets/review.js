@@ -149,7 +149,7 @@ function leagueView(){
  grid(['玩家','职业','参战','第一场','第二场','合计','参战场均','第二场变化'],rows.map(({name,first,second,total,n})=>[
  `<button class="player-link" data-history-name="${E(name)}" data-index="${second?pair.ids[1]:pair.ids[0]}">${E(name)}</button>`,
  E([...new Set([first,second].filter(Boolean).map(role))].join(' → ')),n+' 场',...[first,second].map(p=>p?duelValue(k,p[k]):'—'),duelValue(k,total),duelValue(k,total/n),n===2?diffValue(k,second[k]-first[k]):'—'
- ])),'按当前帮会同名成员统计。缺席不计零，职业变化时保留真实差值。顶部统计卡仍为所选单场。')
+ ])),'按当前帮会同名成员统计。缺席不计零，职业变化时保留真实差值。')
 }
 let archiveOpponent='',archiveKey='tower';
 function archiveView(){
@@ -165,7 +165,7 @@ function archiveView(){
  panel('成员出勤 · 按参战次数排列',grid(['玩家','参战次数','出勤率'],[...counts].sort((a,b)=>b[1]-a[1]).map(([n,c])=>[`<button class="player-link" data-full="${E(n)}">${E(n)}</button>`,c,shareOf(c,rows.length)])),'出勤率按筛选范围内该帮会全部场次计算，未区分入帮时间。')
 }
 function multiView(ps,ctx){
- const nav=`<div class="tools panel">${[['pair','两场对比'],['league','整场联赛'],['archive','帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}　顶部数据卡为单场</span></div>`;
+ const nav=`<div class="tools panel">${[['pair','两场对比'],['league','整场联赛'],['archive','帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}</span></div>`;
  if(multi==='pair'){compareView(ps,ctx);$('view').insertAdjacentHTML('afterbegin',nav)}
  else $('view').innerHTML=nav+(multi==='league'?leagueView():archiveView())
 }

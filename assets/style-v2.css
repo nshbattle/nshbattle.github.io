@@ -57,3 +57,7 @@ table.player-table td.name .tags{text-align:center;display:flex;justify-content:
 .rank-squad-links{display:inline-flex;align-items:center;justify-content:center;gap:2px;white-space:nowrap}
 .rank-squad-links .role-filter-link{padding:4px 3px;line-height:1.4}
 .rank-squad-separator{opacity:.75;pointer-events:none}
+
+.toolbar label{min-width:0;max-width:100%;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.toolbar #match,#compare{min-width:0;max-width:100%;text-overflow:ellipsis}
+@media(max-width:600px){.toolbar label:first-child{width:100%}.toolbar #match{flex:1;font-size:13px}}

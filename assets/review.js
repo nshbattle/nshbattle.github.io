@@ -1,5 +1,5 @@
 'use strict';
-const archiveTypes=new Map([['guild','帮会约战'],['practice','个人练习'],['official','正式比赛']]);
+const archiveTypes=new Map([['guild','帮会约战'],['practice','个人约战'],['official','正式联赛']]);
 const requestedType=new URLSearchParams(location.search||'').get('arena');
 const arenaType=archiveTypes.has(requestedType)?requestedType:'guild';
 const arenaTitle=archiveTypes.get(arenaType);
@@ -195,7 +195,7 @@ function archiveView(){
  panel('成员出勤 · 按参战次数排列',grid(['玩家','参战次数','出勤率'],[...counts].sort((a,b)=>b[1]-a[1]).map(([n,c])=>[`<button class="player-link" data-full="${E(n)}">${E(n)}</button>`,c,shareOf(c,rows.length)])),'出勤率按筛选范围内该帮会全部场次计算，未区分入帮时间。')
 }
 function multiView(ps,ctx){
- const nav=`<div class="tools panel multi-tabs">${[['pair','两场对比'],['league','整组复盘'],['archive',arenaType==='practice'?'练习档案':'帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}</span></div>`;
+ const nav=`<div class="tools panel multi-tabs">${[['pair','两场对比'],['league','整组复盘'],['archive',arenaType==='practice'?'个人约战档案':'帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}</span></div>`;
  if(multi==='pair'){compareView(ps,ctx);$('view').insertAdjacentHTML('afterbegin',nav)}
  else $('view').innerHTML=nav+(multi==='league'?leagueView():archiveView())
 }

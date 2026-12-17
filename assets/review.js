@@ -135,6 +135,30 @@ function contribution(ps,small){
   return ` ${name}一团相对二团 · `+(i?['kill','damage','death','revive']:['tower','break']).map(k=>labelOf(k)+' '+diffValue(k,a[k]-b[k])).join('，')
  }).join(''):''))
 }
+
+function outcome(m,guild){
+ const winner=m.settlement?.winner||m.winner;
+ if(!winner)return '未收录';
+ return winner===guild?'<b class="result-win">胜利</b>':'<b class="result-loss">失败</b>'
+}
+function settlementPanel(m){
+ if(!m.settlement)return '';
+ const sides=m.guilds.map(g=>m.settlement.sides.find(s=>s.guild===g.name));
+ if(sides.some(x=>!x))return '';
+ const cells=sides.map(x=>[E(x.guild),outcome(m,x.guild),x.flag.toFixed(1)+'%',x.towers,x.eliminations,x.morale,x.resources.toLocaleString('zh-CN'),x.big,x.small,x.lastHit?`<button class="player-link" data-full="${E(x.lastHit)}">${E(x.lastHit)}</button>`:x.big?'未收录':'—']);
+ return `<section class="panel settlement"><h2>本场结算 <small>灭敌数量按游戏结算记录，击杀按战报统计</small></h2>${grid(['帮会','胜负','大旗血量','防御塔','灭敌数量','士气等级','资源获取','大龙','小龙','镇 · 大龙尾刀'],cells)}</section>`
+}
+function seriesResult(ids){
+ const matches=ids.map(i=>db[i]),known=matches.filter(m=>m.settlement);
+ if(!known.length)return '';
+ const wins=known.filter(m=>m.settlement.winner===gid).length;
+ const rows=matches.map((m,i)=>{
+  const side=m.settlement?.sides.find(x=>x.guild===gid);
+  return [`第${i+1}场`,outcome(m,gid),side?.big??'—',side?.small??'—',E(side?.lastHit||(side?.big?'未收录':'—'))]
+ });
+ return panel(`${gid} · ${wins} 胜 ${known.length-wins} 负${known.length<ids.length?' · 部分结算未收录':''}`,grid(['场次','胜负','大龙','小龙','镇 · 大龙尾刀'],rows))
+}
+
 function leagueView(){
  const pair=series.find(s=>s.ids.includes(mid));
  if(pair.ids.length!==2)return panel('整场联赛','<p class="tools">该组只收录了一场，暂不合并。</p>');
@@ -144,7 +168,7 @@ function leagueView(){
   const first=a.find(p=>p.name===name),second=b.find(p=>p.name===name),ps=[first,second].filter(Boolean);
   return {name,first,second,n:ps.length,total:stats(ps)[k]}
  }).sort((x,y)=>y.total-x.total);
- return panel(`${pair.title} · ${gid}两局汇总`,grid(['指标','第一场','第二场','合计','场均','第二场变化'],metrics.map(([key,n])=>[n,duelValue(key,s[key]),duelValue(key,t[key]),duelValue(key,s[key]+t[key]),duelValue(key,(s[key]+t[key])/2),diffValue(key,t[key]-s[key])])))+
+ return seriesResult(pair.ids)+panel(`${pair.title} · ${gid}两局汇总`,grid(['指标','第一场','第二场','合计','场均','第二场变化'],metrics.map(([key,n])=>[n,duelValue(key,s[key]),duelValue(key,t[key]),duelValue(key,s[key]+t[key]),duelValue(key,(s[key]+t[key])/2),diffValue(key,t[key]-s[key])])))+
  panel(`个人两局表现 · ${rows.length} 人`,`<div class="tools">对比指标 ${choose('leagueKey',metrics,k)} <span class="small">按合计从高到低 · — 表示缺席或无法比较</span></div>`+
  grid(['玩家','职业','参战','第一场','第二场','合计','参战场均','第二场变化'],rows.map(({name,first,second,total,n})=>[
  `<button class="player-link" data-history-name="${E(name)}" data-index="${second?pair.ids[1]:pair.ids[0]}">${E(name)}</button>`,
@@ -160,7 +184,7 @@ function archiveView(){
  for(const {players} of rows)for(const p of players){jobs.add(role(p));counts.set(p.name,(counts.get(p.name)||0)+1)}
  const data=rows.map(r=>({...r,s:stats(r.players),other:stats(db[r.i].guilds.filter(g=>g.name!==gid).flatMap(g=>g.players))}));
  return panel(`${gid} · 历史交战`, `<div class="tools">对手 ${choose('archiveOpponent',pickOptions(list.map(r=>r.opp),'全部帮会'),archiveOpponent)} 指标 ${choose('archiveKey',metrics,k)} · ${rows.length} 场</div>`+
- grid(['场次','对手','人数',E(gid)+' · '+labelOf(k),'对方','差值','本帮较上场','击杀','人伤','建筑伤害','重伤'],data.map(({i,opp,players,s,other},j)=>[E(fixtures[i].label),E(opp),players.length,duelValue(k,s[k]),duelValue(k,other[k]),diffValue(k,s[k]-other[k]),j?diffValue(k,s[k]-data[j-1].s[k]):'—',...['kill','damage','tower','death'].map(x=>duelValue(x,s[x]))])),'仅比较原始指标，不推断胜负。')+
+ grid(['场次','对手','胜负','人数',E(gid)+' · '+labelOf(k),'对方','差值','本帮较上场','击杀','人伤','建筑伤害','重伤'],data.map(({i,opp,players,s,other},j)=>[E(fixtures[i].label),E(opp),outcome(db[i],gid),players.length,duelValue(k,s[k]),duelValue(k,other[k]),diffValue(k,s[k]-other[k]),j?diffValue(k,s[k]-data[j-1].s[k]):'—',...['kill','damage','tower','death'].map(x=>duelValue(x,s[x]))])),'胜负来自游戏结算，未收录的场次不推断。')+
  panel('职业配置变化',grid(['场次',...[...jobs].map(E)],rows.map(r=>[E(fixtures[r.i].label),...[...jobs].map(j=>r.players.filter(p=>role(p)===j).length)])))+
  panel('成员出勤 · 按参战次数排列',grid(['玩家','参战次数','出勤率'],[...counts].sort((a,b)=>b[1]-a[1]).map(([n,c])=>[`<button class="player-link" data-full="${E(n)}">${E(n)}</button>`,c,shareOf(c,rows.length)])),'出勤率按筛选范围内该帮会全部场次计算，未区分入帮时间。')
 }

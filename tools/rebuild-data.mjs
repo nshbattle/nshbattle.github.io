@@ -24,7 +24,15 @@ function buildData(entries){
   if(seen.has(path)||!m.file||!m.guilds.length)throw Error('Invalid match '+path);seen.add(path);
   const gs=new Set();for(const g of m.guilds){if(gs.has(g.name)||g.players.length!==g.count||new Set(g.players.map(p=>p.name)).size!==g.count)throw Error('Invalid guild '+g.name);gs.add(g.name);for(const p of g.players){if(!p.name||!p.job||!Number.isInteger(p.squad)||p.squad< -1||p.squad>9||metrics.some(([k])=>!Number.isSafeInteger(p[k])||p[k]<0)||!Number.isSafeInteger(p.rawKill)||!Number.isSafeInteger(p.rawQing)||p.kill!==p.rawKill+p.rawQing)throw Error('Invalid player '+p.name)}}
   files[path]=JSON.stringify(m);
-  index.push({path,file:m.file,guilds:m.guilds.map(g=>({name:g.name,count:g.count}))});
+  if(m.settlement){
+   const {winner,sides}=m.settlement;
+   if(!gs.has(winner)||sides.length!==gs.size||new Set(sides.map(s=>s.guild)).size!==gs.size)throw Error('Invalid settlement '+path);
+   for(const s of sides){
+    if(!gs.has(s.guild)||!Number.isFinite(s.flag)||s.flag<0||s.flag>100||[s.towers,s.eliminations,s.morale,s.resources,s.big,s.small].some(v=>!Number.isSafeInteger(v)||v<0))throw Error('Invalid settlement side '+path);
+    if(s.lastHit&&(!s.big||!m.guilds.find(g=>g.name===s.guild).players.some(p=>p.name===s.lastHit)))throw Error('Invalid last hit '+path);
+   }
+  }
+  index.push({path,file:m.file,...(m.settlement?{winner:m.settlement.winner}:{}),guilds:m.guilds.map(g=>({name:g.name,count:g.count}))});
   for(const g of m.guilds){const c=context(g.players);for(const p of g.players){const key=playerPath(g.name,p.name);if(!persons.has(key))persons.set(key,{name:p.name,guild:g.name,records:[]});persons.get(key).records.push({matchPath:path,file:m.file,p,mean:c.means[role(p)],awards:c.awards.get(p.name)||[]});}}
  }
  const catalog=[];for(const [path,p] of persons){files[path]=JSON.stringify(p);catalog.push({path,name:p.name,guild:p.guild,count:p.records.length})}

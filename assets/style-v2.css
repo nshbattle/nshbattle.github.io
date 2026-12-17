@@ -222,3 +222,14 @@ tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
  .battle-menu{left:0;top:3px;border-radius:8px}
  #directoryToggle[aria-expanded=false]{writing-mode:horizontal-tb;width:auto;min-height:36px;padding:6px 13px;font-size:13px}
 }
+
+.settlement h2{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;font-size:15px;padding:9px 16px}
+.settlement h2 small{font-size:12px;font-weight:400;color:var(--muted)}
+.settlement .extra-table :is(th,td){padding:6px 10px}
+.settlement tbody tr:first-child{background:#f1f6ff;color:#345995}
+.settlement tbody tr:last-child{background:#fff4f3;color:#ad464d}
+.result-win,.result-loss{display:inline-block;padding:1px 9px;border-radius:5px;font-size:13px}
+.result-win{background:#d8f3e4;color:#106642}
+.result-loss{background:#fbe0e1;color:#a22b39}
+.settlement .player-link{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:800px){.settlement th:first-child,.settlement td:first-child{position:sticky;left:0;background:#f2f4f9}}

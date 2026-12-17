@@ -142,3 +142,11 @@ tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
  .battle-menu nav button:nth-child(6){grid-column:span 2}
  .battle-menu .metricbar{margin:6px 0}
 }
+
+.name-picker{position:relative;min-width:0}
+.name-options{position:absolute;left:0;top:calc(100% + 5px);z-index:20;min-width:100%;width:max-content;max-width:min(320px,82vw);max-height:min(290px,38vh);overflow:auto;overscroll-behavior:contain;border:1px solid #ccd6e6;background:white;color:var(--ink);box-shadow:0 8px 24px #142b5024;border-radius:9px;padding:4px;font-size:14px;text-align:left}
+.name-options>div{display:flex;gap:24px;align-items:center;justify-content:space-between;padding:9px 12px;border-radius:6px}
+.name-options [role=option]{cursor:pointer}
+.name-options [role=option]:hover,.name-options [aria-selected=true]{background:#e8edfc;color:#344d94}
+.name-options small{color:var(--muted);white-space:nowrap}
+@media(max-width:700px){.name-picker{flex:1 1 100%}.name-picker input,#historyForm .name-picker input{font-size:16px}}

@@ -16,8 +16,8 @@ function healer(p){return p.job==='素问'||role(p)==='奶鸿'}
 function stats(ps){let result={};for(const [k] of metrics)result[k]=ps.reduce((a,p)=>a+p[k],0);return result}
 function context(ps){let by={};for(const p of ps)(by[role(p)]??=[]).push(p);const means=Object.fromEntries(Object.entries(by).map(([k,v])=>[k,{count:v.length,sum:stats(v)}]));const awards=new Map(ps.map(p=>[p.name,[]]));for(const [n,k,c] of awardRules){let max=Math.max(0,...ps.map(p=>p[k]));if(max>0)for(const p of ps)if(p[k]===max)awards.get(p.name).push([n,c])}for(const p of ps)if(p.death>=10&&!healer(p)&&p.job!=='铁衣'&&role(p)!=='鸿音待确认')awards.get(p.name).push(['高伤亡','bad']);return {ps,by,means,awards}}
 
-const playerPath=(g,n)=>'data/players/'+Array.from(JSON.stringify([g,n]),c=>c.codePointAt(0).toString(16)).join('-')+'.json';
-function buildData(entries){
+const playerPath=(root,g,n)=>root+'/players/'+Array.from(JSON.stringify([g,n]),c=>c.codePointAt(0).toString(16)).join('-')+'.json';
+function buildData(entries,root,category){
  const files={}, index=[], persons=new Map(), seen=new Set();
  entries=[...entries].sort((a,b)=>a.report.file.localeCompare(b.report.file,'en',{numeric:true}));
  for(const {path,report:m} of entries){
@@ -33,16 +33,27 @@ function buildData(entries){
    }
   }
   index.push({path,file:m.file,...(m.settlement?{winner:m.settlement.winner}:{}),guilds:m.guilds.map(g=>({name:g.name,count:g.count}))});
-  for(const g of m.guilds){const c=context(g.players);for(const p of g.players){const key=playerPath(g.name,p.name);if(!persons.has(key))persons.set(key,{name:p.name,guild:g.name,records:[]});persons.get(key).records.push({matchPath:path,file:m.file,p,mean:c.means[role(p)],awards:c.awards.get(p.name)||[]});}}
+  for(const g of m.guilds){const c=context(g.players);for(const p of g.players){const key=playerPath(root,g.name,p.name);if(!persons.has(key))persons.set(key,{name:p.name,guild:g.name,records:[]});persons.get(key).records.push({matchPath:path,file:m.file,p,mean:c.means[role(p)],awards:c.awards.get(p.name)||[]});}}
  }
  const catalog=[];for(const [path,p] of persons){files[path]=JSON.stringify(p);catalog.push({path,name:p.name,guild:p.guild,count:p.records.length})}
  catalog.sort((a,b)=>a.name.localeCompare(b.name,'zh')||a.guild.localeCompare(b.guild,'zh'));
- files['data/index.json']=JSON.stringify({schema:2,matches:index});
- files['data/players/index.json']=JSON.stringify({schema:2,players:catalog});
+ files[root+'/index.json']=JSON.stringify({schema:2,category,matches:index});
+ files[root+'/players/index.json']=JSON.stringify({schema:2,players:catalog});
  return files;
 }
 
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);}
-const entries=walk('data/matches').filter(p=>p.endsWith('.json')).map(p=>({path:p.split(path.sep).join('/'),report:JSON.parse(fs.readFileSync(p,'utf8'))}));
-const files=buildData(entries);for(const [p,c] of Object.entries(files)){fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,c+'\n');}
-console.log('Rebuilt '+entries.length+' matches and '+JSON.parse(files['data/players/index.json']).players.length+' players.');
+const files={},seenFiles=new Set();
+for(const [category,root] of [['guild','data'],['practice','data/practice'],['official','data/official']]){
+ const dir=root+'/matches';
+ const entries=(fs.existsSync(dir)?walk(dir):[]).filter(p=>p.endsWith('.json')).map(p=>({path:p.split(path.sep).join('/'),report:JSON.parse(fs.readFileSync(p,'utf8'))}));
+ const index=root+'/index.json';
+ if(!entries.length&&fs.existsSync(index)&&JSON.parse(fs.readFileSync(index,'utf8')).matches.length)throw Error('Missing reports: '+dir);
+ for(const {report} of entries){
+  if(seenFiles.has(report.file))throw Error('Duplicate report: '+report.file);
+  seenFiles.add(report.file);
+ }
+ Object.assign(files,buildData(entries,root,category));
+ console.log(category,entries.length,'matches');
+}
+for(const [p,c] of Object.entries(files)){fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,c+'\n');}

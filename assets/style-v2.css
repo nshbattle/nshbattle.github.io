@@ -233,3 +233,6 @@ tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
 .result-loss{background:#fbe0e1;color:#a22b39}
 .settlement .player-link{text-decoration:underline;text-underline-offset:3px}
 @media(max-width:800px){.settlement th:first-child,.settlement td:first-child{position:sticky;left:0;background:#f2f4f9}}
+
+#arena{font-weight:600;color:#354e85;background:#f0f4ff}
+.empty-archive .toolbar>:not(.arena-choice),.empty-archive :is(#historyForm,#legend,#nav,#status){display:none}

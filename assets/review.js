@@ -1,5 +1,11 @@
 'use strict';
-const toolsKey='nsh.v3.';
+const archiveTypes=new Map([['guild','帮会约战'],['practice','个人练习'],['official','正式比赛']]);
+const requestedType=new URLSearchParams(location.search||'').get('arena');
+const arenaType=archiveTypes.has(requestedType)?requestedType:'guild';
+const arenaTitle=archiveTypes.get(arenaType);
+const arenaRoot=arenaType==='guild'?'data':'data/'+arenaType;
+const arenaQuery=arenaType==='guild'?'':'?arena='+arenaType;
+const toolsKey='nsh.v3.'+(arenaType==='guild'?'':arenaType+'.');
 function readPref(key,fallback){
  try{return JSON.parse(localStorage.getItem(toolsKey+key))??fallback}catch{return fallback}
 }
@@ -65,7 +71,7 @@ function shareURL(){
    ['historyQuery','historyName','historyMetric','historyJob','historySide']
   ][tab])];
  const payload=Object.fromEntries(keep.filter(k=>state[k]!==''&&state[k]!==undefined).map(k=>[k,state[k]]));
- return location.origin+location.pathname+'#view='+encodeURIComponent(JSON.stringify(payload))
+ return location.origin+location.pathname+arenaQuery+'#view='+encodeURIComponent(JSON.stringify(payload))
 }
 function popup(title,body){
  const box=$('quick');
@@ -161,7 +167,7 @@ function seriesResult(ids){
 
 function leagueView(){
  const pair=series.find(s=>s.ids.includes(mid));
- if(pair.ids.length!==2)return panel('整场联赛','<p class="tools">该组只收录了一场，暂不合并。</p>');
+ if(pair.ids.length!==2)return panel('整组复盘','<p class="tools">该组只收录了一场，暂不合并。</p>');
  const [a,b]=pair.ids.map(i=>getGuild(db[i]).players),s=stats(a),t=stats(b),k=leagueKey;
  const names=[...new Set([...a,...b].map(p=>p.name))];
  const rows=names.map(name=>{
@@ -189,7 +195,7 @@ function archiveView(){
  panel('成员出勤 · 按参战次数排列',grid(['玩家','参战次数','出勤率'],[...counts].sort((a,b)=>b[1]-a[1]).map(([n,c])=>[`<button class="player-link" data-full="${E(n)}">${E(n)}</button>`,c,shareOf(c,rows.length)])),'出勤率按筛选范围内该帮会全部场次计算，未区分入帮时间。')
 }
 function multiView(ps,ctx){
- const nav=`<div class="tools panel multi-tabs">${[['pair','两场对比'],['league','整场联赛'],['archive','帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}</span></div>`;
+ const nav=`<div class="tools panel multi-tabs">${[['pair','两场对比'],['league','整组复盘'],['archive',arenaType==='practice'?'练习档案':'帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}</span></div>`;
  if(multi==='pair'){compareView(ps,ctx);$('view').insertAdjacentHTML('afterbegin',nav)}
  else $('view').innerHTML=nav+(multi==='league'?leagueView():archiveView())
 }

@@ -8,7 +8,7 @@ const squadNames=['进攻一团 · 一队 / 塔后队','进攻二团 · 一队 /
 const ordered=(ps,i)=>ps.filter(p=>p.squad===i).sort((a,b)=>(a.slot??99)-(b.slot??99)||a.name.localeCompare(b.name,'zh'));
 const groupNames=['进攻一团','进攻二团','防守一团','防守二团'], groupOf=i=>i<0?'待归队':i>=6?(i%2?'防守二团':'防守一团'):i%2?'进攻二团':'进攻一团';
 const awardRules=[['攻城掠地','tower',''],['破军杀阵','damage','gold'],['千人斩','kill','gold'],['起死回生','revive','heal'],['焚骨扬灰','burn',''],['铁甲丹心','taken',''],['妙手回春','heal','heal'],['与虎添翼','assist','']];
-const tabs=['单方排行','职业分析','战团分析','小队战绩','多场复盘','双方对比','个人历史战绩'];
+const tabs=["帮内个人排名","各职业排名","各战团战绩","各小队战绩","多场战绩对比","两帮战绩对比","玩家历史战绩"];
 const navOrder=[5,0,1,2,3,4,6];
 let db=[], mid=0, gid='仗剑', tab=5, scope='全帮', search='', filter='', sortKey='kill', dir=-1, compareId=-1, currentExport=null;
 let rankFilters={'职业':'','分团':'','小队':''};

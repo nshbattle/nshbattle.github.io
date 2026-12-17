@@ -212,14 +212,14 @@ function jumpBattle(id){
  const target=$(id),toggle=$('directoryToggle');
  if(!target||!toggle)return;
  toggle.setAttribute('aria-expanded','false');
- target.style.scrollMarginTop='12px';
+ target.style.scrollMarginTop=(toggle.closest('.directory-rail').offsetHeight+12)+'px';
  target.scrollIntoView({block:'start'});
  updateDirectory()
 }
 function updateDirectory(){
  const menu=$('battleMenu');
  if(!menu||tab!==5)return;
- const edge=32;
+ const edge=menu.closest('.directory-rail').offsetHeight+32;
  let current=battleSections[0];
  for(const item of battleSections)if($(item[0])?.getBoundingClientRect().top<=edge)current=item;
  if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-2)current=battleSections.at(-1);

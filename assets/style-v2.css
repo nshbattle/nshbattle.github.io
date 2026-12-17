@@ -218,6 +218,7 @@ tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
  .battle-menu:has([aria-expanded=true]){box-shadow:0 6px 26px #162b5050}
 }
 @media screen and (max-width:1000px){
- .battle-menu{left:-12px}
- #directoryToggle[aria-expanded=false]{width:24px;font-size:12px}
+ .directory-rail{height:44px;top:0;background:var(--bg)}
+ .battle-menu{left:0;top:3px;border-radius:8px}
+ #directoryToggle[aria-expanded=false]{writing-mode:horizontal-tb;width:auto;min-height:36px;padding:6px 13px;font-size:13px}
 }

@@ -4,7 +4,14 @@ import path from 'node:path';
 const metrics=[['kill','击杀'],['assist','助攻'],['damage','人伤'],['armor','人伤卸甲'],['tower','建筑伤害'],['break','破塔卸甲'],['heal','治疗量'],['taken','承伤'],['death','重伤'],['revive','复活/清泉'],['burn','焚骨']];
 const large=new Set(['damage','armor','tower','break','heal','taken']), output=new Set(['kill','damage','armor','tower','break','burn']);
 const awardRules=[['攻城掠地','tower',''],['破军杀阵','damage','gold'],['千人斩','kill','gold'],['起死回生','revive','heal'],['焚骨扬灰','burn',''],['铁甲丹心','taken',''],['妙手回春','heal','heal'],['与虎添翼','assist','']];
-function role(p){if(p.job!=='鸿音')return p.job;return p.roleOverride|| (p.heal>=1000000&&p.heal>p.damage?'奶鸿':p.heal===0||p.damage>=1000000&&p.damage>p.heal?'输出鸿音':'鸿音待确认')}
+function role(p){
+ if(p.job!=='鸿音')return p.job;
+ if(['奶鸿','输出鸿音'].includes(p.roleOverride))return p.roleOverride;
+ const attack=Math.max(p.tower,p.damage);
+ if(p.heal>attack)return '奶鸿';
+ if(attack>p.heal)return '输出鸿音';
+ return '鸿音待确认';
+}
 function healer(p){return p.job==='素问'||role(p)==='奶鸿'}
 function stats(ps){let result={};for(const [k] of metrics)result[k]=ps.reduce((a,p)=>a+p[k],0);return result}
 function context(ps){let by={};for(const p of ps)(by[role(p)]??=[]).push(p);const means=Object.fromEntries(Object.entries(by).map(([k,v])=>[k,{count:v.length,sum:stats(v)}]));const awards=new Map(ps.map(p=>[p.name,[]]));for(const [n,k,c] of awardRules){let max=Math.max(0,...ps.map(p=>p[k]));if(max>0)for(const p of ps)if(p[k]===max)awards.get(p.name).push([n,c])}for(const p of ps)if(p.death>=10&&!healer(p)&&p.job!=='铁衣'&&role(p)!=='鸿音待确认')awards.get(p.name).push(['高伤亡','bad']);return {ps,by,means,awards}}

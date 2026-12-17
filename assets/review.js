@@ -58,7 +58,14 @@ function shareURL(){
  if(tab!==6)for(const k of ['historyQuery','historyName','historyJob','historySide'])delete state[k];
  if(tab!==0)delete state.search;
  if(tab!==4||multi!=='pair')delete state.compareSearch;
- return location.origin+location.pathname+'#view='+encodeURIComponent(JSON.stringify(state))
+ const keep=['path','gid','tab','sortKey','dir',...([
+   ['scope','rankFilters','search','hide'],['jobFilter','hide'],['hide'],['hide'],
+   ['multi','base','compareSearch','leagueKey','archiveKey','archiveOpponent'],
+   ['versusRoleFilter','versusGuildFilter','duelJob','duelMetric','duelMode','topMetric','hide'],
+   ['historyQuery','historyName','historyMetric','historyJob','historySide']
+  ][tab])];
+ const payload=Object.fromEntries(keep.filter(k=>state[k]!==''&&state[k]!==undefined).map(k=>[k,state[k]]));
+ return location.origin+location.pathname+'#view='+encodeURIComponent(JSON.stringify(payload))
 }
 function popup(title,body){
  const box=$('quick');
@@ -92,7 +99,7 @@ async function person(name,guild='',index=mid){
  try{
   const entry=(await loadCatalog()).find(x=>x.name===name),records=(await loadPerson(entry)).slice(-5);
   const trendKey=healer(records.at(-1).p)?'heal':'kill',max=Math.max(1,...records.map(r=>r.p[trendKey]));
-  target.innerHTML=panel('近期趋势 · '+labelOf(trendKey)+'趋势', '<div class="tools">'+records.map(r=>'<span class="meter" style="--pct:'+shareOf(r.p[trendKey],max)+'">'+duelValue(trendKey,r.p[trendKey])+'</span>').join(' → ')+'</div>'+grid(['场次','职业','击杀','人伤','建筑伤害','治疗量','重伤'],records.map(r=>[E(historyMatchLabel(r)+' · '+r.guild),E(role(r.p)),...['kill','damage','tower','heal','death'].map(k=>duelValue(k,r.p[k]))])))
+  target.innerHTML=panel('近期趋势 · '+labelOf(trendKey), '<div class="tools">'+records.map(r=>'<span class="meter" style="--pct:'+shareOf(r.p[trendKey],max)+'">'+duelValue(trendKey,r.p[trendKey])+'</span>').join(' → ')+'</div>'+grid(['场次','职业','击杀','人伤','建筑伤害','治疗量','重伤'],records.map(r=>[E(historyMatchLabel(r)+' · '+r.guild),E(role(r.p)),...['kill','damage','tower','heal','death'].map(k=>duelValue(k,r.p[k]))])))
  }catch{target.textContent='近期战绩读取失败，请重新打开。'}
 }
 function recap(a,b){
@@ -241,6 +248,11 @@ function showFields(){
  popup('玩家表格显示字段',`<p class="small">默认全部显示。仅调整页面展示，原始数据与 CSV 保持完整。</p><div class="tools">${metrics.map(([k,n])=>`<label><input type="checkbox" data-field="${k}" ${hiddenFields.has(k)?'':'checked'}>${n}</label>`).join('')}</div>${button('resetFields','恢复全部字段')}`)
 }
 function bindExtras(){
+ window.addEventListener('hashchange',()=>{
+  if(location.hash.startsWith('#view=')){
+   $('quick').close(); restoreState();render();window.scrollTo(0,0)
+  }
+ });
  window.addEventListener('scroll',()=>{$('goTop').hidden=window.scrollY<480},{passive:true});
  document.addEventListener('change',e=>{
   const el=e.target,v=el.value;
@@ -287,8 +299,14 @@ function bindExtras(){
    case 'league':multi='league';tab=4;render();break;
    case 'share':{
     const url=shareURL();
-    try{await navigator.clipboard.writeText(url);el.textContent='链接已复制';setTimeout(()=>el.textContent='分享当前页',1800)}
-    catch{popup('复制分享链接',`<input id="copyLink" style="width:100%" readonly value="${E(url)}">`);$('copyLink').select()}
+    popup('分享当前页',`<p>链接包含当前场次、页面和筛选条件，不含关注名单。</p><input id="copyLink" aria-label="分享链接" style="width:100%;padding:10px" readonly value="${E(url)}"><div class="tools">${button('copy','复制链接')}<a target="_blank" rel="noopener" href="${E(url)}">打开分享页 ↗</a><span id="copyStatus" role="status"></span></div>`);
+    $('copyLink').select();
+    try{await navigator.clipboard.writeText(url);if($('copyStatus'))$('copyStatus').textContent='已复制，可直接粘贴'}catch{if($('copyStatus'))$('copyStatus').textContent='请长按链接复制'}
+    break
+   }
+   case 'copy':{
+    $('copyLink').select();
+    try{await navigator.clipboard.writeText($('copyLink').value);$('copyStatus').textContent='已复制，可直接粘贴'}catch{$('copyStatus').textContent='请长按链接复制'}
     break
    }
    case 'picture':{

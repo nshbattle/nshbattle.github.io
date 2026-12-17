@@ -108,7 +108,7 @@ function recap(a,b){
   const value=x[k]-y[k];
   return `${labelOf(k)}${value===0?'持平':(value>0?'多':'少')+duelValue(k,Math.abs(value))}`
  });
- return panel('本场复盘摘要',`<div class="recap"><b>${E(a.name)}</b> 相比 <b>${E(b.name)}</b>，${lines.join('，')}。${button('peers','同职业多人对比')}</div>`)
+ return `<div class="recap"><strong>本场摘要</strong><b>${E(a.name)}</b> 相比 <b>${E(b.name)}</b>，${lines.join('，')}。${button('peers','同职业多人对比')}</div>`
 }
 function peers(){
  const all=db[mid].guilds.flatMap(g=>g.players.map(p=>({p,g,id:JSON.stringify([g.name,p.name])})));
@@ -165,7 +165,7 @@ function archiveView(){
  panel('成员出勤 · 按参战次数排列',grid(['玩家','参战次数','出勤率'],[...counts].sort((a,b)=>b[1]-a[1]).map(([n,c])=>[`<button class="player-link" data-full="${E(n)}">${E(n)}</button>`,c,shareOf(c,rows.length)])),'出勤率按筛选范围内该帮会全部场次计算，未区分入帮时间。')
 }
 function multiView(ps,ctx){
- const nav=`<div class="tools panel">${[['pair','两场对比'],['league','整场联赛'],['archive','帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}</span></div>`;
+ const nav=`<div class="tools panel multi-tabs">${[['pair','两场对比'],['league','整场联赛'],['archive','帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}</span></div>`;
  if(multi==='pair'){compareView(ps,ctx);$('view').insertAdjacentHTML('afterbegin',nav)}
  else $('view').innerHTML=nav+(multi==='league'?leagueView():archiveView())
 }

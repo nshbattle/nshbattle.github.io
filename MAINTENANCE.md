@@ -166,3 +166,7 @@ index.html 只提供入口，assets/app-v2.js 负责呈现和计算，assets/sty
 帮会约战 guild 沿用 data，个人约战 practice 用 data/practice，正式联赛 official 用 data/official。各根目录独立维护 matches/YYYY-MM、index.json 和 players/。只向对应目录录入一次，运行 node tools/rebuild-data.mjs 一并校验重建，复核其他类型不变。空类型仅有索引。按 ?arena=practice 或 ?arena=official 切换，旧链接默认 guild。同名历史、排行、整组复盘、档案与关注均限当前类型。分类仅隔离统计，公开发布前注意隐私。
 
 2026-12-18 分类名称统一为帮会约战、个人约战、正式联赛，原链接及档案路径不变。
+
+## 2026-12-18 移除分享和导出功能
+
+移除全站分享、复制链接、战绩图片、CSV、PNG 和打印 / PDF 操作及专用代码。保留旧链接解析，地址栏可复制分类网址，不自动写入个人筛选条件。原始 CSV 录入、结算截图核对和档案维护流程不变。此前涉及导出和分享面板的操作说明已停用。

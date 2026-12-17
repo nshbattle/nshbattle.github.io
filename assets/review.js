@@ -4,7 +4,6 @@ const requestedType=new URLSearchParams(location.search||'').get('arena');
 const arenaType=archiveTypes.has(requestedType)?requestedType:'guild';
 const arenaTitle=archiveTypes.get(arenaType);
 const arenaRoot=arenaType==='guild'?'data':'data/'+arenaType;
-const arenaQuery=arenaType==='guild'?'':'?arena='+arenaType;
 const toolsKey='nsh.v3.'+(arenaType==='guild'?'':arenaType+'.');
 function readPref(key,fallback){
  try{return JSON.parse(localStorage.getItem(toolsKey+key))??fallback}catch{return fallback}
@@ -59,20 +58,6 @@ function restoreState(){
  if(tab===6&&labelOf(state.historyMetric))snapshot=state.historyMetric;
  if(Array.isArray(state.hide)){hiddenFields.clear();for(const k of state.hide)if(labelOf(k)&&hiddenFields.size<metrics.length-1)hiddenFields.add(k)}
 }
-function shareURL(){
- let state=currentState();
- if(tab!==6)for(const k of ['historyQuery','historyName','historyJob','historySide'])delete state[k];
- if(tab!==0)delete state.search;
- if(tab!==4||multi!=='pair')delete state.compareSearch;
- const keep=['path','gid','tab','sortKey','dir',...([
-   ['scope','rankFilters','search','hide'],['jobFilter','hide'],['hide'],['hide'],
-   ['multi','base','compareSearch','leagueKey','archiveKey','archiveOpponent'],
-   ['versusRoleFilter','versusGuildFilter','duelJob','duelMetric','duelMode','topMetric','hide'],
-   ['historyQuery','historyName','historyMetric','historyJob','historySide']
-  ][tab])];
- const payload=Object.fromEntries(keep.filter(k=>state[k]!==''&&state[k]!==undefined).map(k=>[k,state[k]]));
- return location.origin+location.pathname+arenaQuery+'#view='+encodeURIComponent(JSON.stringify(payload))
-}
 function popup(title,body){
  const box=$('quick');
  box.innerHTML=`<div class="modal-top"><strong>${E(title)}</strong><button data-action="close" aria-label="关闭">关闭 ×</button></div><div class="modal-body">${body}</div>`;
@@ -100,7 +85,7 @@ async function person(name,guild='',index=mid){
    return [n,`<b class="${color(p,k,ctx)}">${duelValue(k,p[k])}</b>`,rankingOf(p,ctx,k),duelValue(k,avg),diffValue(k,p[k]-avg)]
   })),'本场同帮同职责排名，并列同名次。承伤、重伤按从少到多排列。')
  }).join('');
- popup(name,`<div class="tools">${starButton(name)}${historyLink(name)}${button('portrait','保存战绩图')}</div><div id="portrait"><b>${E(name)} · ${E(fixtures[index].label)}</b>${cards}</div><div id="recent">读取近期战绩…</div>`);
+ popup(name,`<div class="tools">${starButton(name)}${historyLink(name)}</div><div><b>${E(name)} · ${E(fixtures[index].label)}</b>${cards}</div><div id="recent">读取近期战绩…</div>`);
  const target=$('recent');
  try{
   const entry=(await loadCatalog()).find(x=>x.name===name),records=(await loadPerson(entry)).slice(-5);
@@ -216,7 +201,7 @@ function growthRecords(name){
 }
 function growth(name,rows,k){
  const all=playerCache.get(name),badges=new Map();
- const filters=`<div class="tools panel">历史职业 ${choose('pastJob',pickOptions(all.map(r=>role(r.p)),'全部职业'),historyJob)} 位置 ${choose('pastSide',pickOptions(all.filter(r=>!historyJob||role(r.p)===historyJob).map(r=>sideOf(r.p)),'全部位置'),historySide)}${starButton(name)}${button('growthPng','保存战绩图')}</div>`;
+ const filters=`<div class="tools panel">历史职业 ${choose('pastJob',pickOptions(all.map(r=>role(r.p)),'全部职业'),historyJob)} 位置 ${choose('pastSide',pickOptions(all.filter(r=>!historyJob||role(r.p)===historyJob).map(r=>sideOf(r.p)),'全部位置'),historySide)}${starButton(name)}</div>`;
  for(const r of rows)for(const [title] of r.awards)badges.set(title,(badges.get(title)||0)+1);
  const dates=[...new Set(rows.map(r=>r.match))];
  const windows=[5,10].map(n=>rows.filter(r=>dates.slice(-n).includes(r.match)));
@@ -228,28 +213,6 @@ function growth(name,rows,k){
  }))+`<div class="tools"><b>称号记录</b>${[...badges].map(([n,c])=>`${E(n)} × ${c}`).join('　')||'暂无'} </div><div class="tools">${labelOf(k)} · 按趋势指标排名 ${ranks.startsWith('<button')?ranks:''}</div>${ranks.startsWith('<div')?ranks:''}`,'最高值按数值记录，承伤、重伤排名从少到多。仅计实际参战，跨帮同名按记录平均。暂配位置以战报标记为准。')
 }
 
-function saveTable(root,title,subtitle){
- const table=root.querySelector('table');
- const rows=[...table.rows].map(row=>[...row.cells].filter(c=>!c.hidden).map(c=>({text:c.innerText.replace(/\n/g,' · '),span:c.colSpan,color:getComputedStyle(c).color})));
- const canvas=document.createElement('canvas'),c=canvas.getContext('2d');
- c.font='15px sans-serif';
- const widths=rows[0].map((_,i)=>Math.max(85,...rows.filter(r=>r.length===rows[0].length).map(r=>Math.ceil(c.measureText(r[i].text).width)+35)));
- const w=Math.max(840,widths.reduce((a,b)=>a+b,0)+40),h=125+rows.length*40,scale=Math.min(2,8000/w,8000/h);
- canvas.width=w*scale;canvas.height=h*scale;c.scale(scale,scale);
- c.fillStyle='#fff';c.fillRect(0,0,w,h);c.fillStyle='#242b3c';c.fillRect(0,0,w,80);
- c.fillStyle='#fff';c.font='bold 21px sans-serif';c.fillText(title,20,32,w-40);c.font='15px sans-serif';c.fillText(subtitle,20,61,w-40);
- c.textAlign='center';c.textBaseline='middle';
- rows.forEach((row,i)=>{
-  let x=20,col=0;
-  c.fillStyle=!i?'#e5ebfa':i%2?'#fff':'#f5f7fb';c.fillRect(0,80+i*40,w,40);
-  for(const cell of row){
-   const width=widths.slice(col,col+cell.span).reduce((a,b)=>a+b,0);
-   c.fillStyle=cell.color;c.fillText(cell.text,x+width/2,100+i*40,width-8);col+=cell.span;x+=width
-  }
- });
- c.fillStyle='#556177';c.fillText('逆水寒手游帮战复盘中心 · 伤害、卸甲、治疗、承伤以万为单位 · * 暂配',w/2,h-22);
- canvas.toBlob(blob=>blob?saveFile(title+'.png',blob,'image/png'):alert('图片生成失败，请缩小范围重试。'))
-}
 function applyFields(){
  for(const table of document.querySelectorAll('#view .player-table')){
   const heads=[...table.rows[0].cells],n=heads.findIndex(c=>['玩家ID','玩家ID / 称号','玩家'].includes(c.innerText));
@@ -268,9 +231,6 @@ function afterView(){
  $('fieldBtn').hidden=!([0,1,2,3,5].includes(tab));
  $('starBtn').textContent='★ 关注'+(stars.size?' '+stars.size:'');
  applyFields();
- if(tab===1||tab===2)for(const head of document.querySelectorAll('#view .panel:has(.player-table) h3')){
-  head.insertAdjacentHTML('beforeend','<button class="group-link no-print" data-action="picture">保存战绩图</button>')
- }
  if(tab===3||tab===2)$('view').insertAdjacentHTML('beforeend',contribution(selected(),tab===3));
 
 }
@@ -327,24 +287,6 @@ function bindExtras(){
    case 'resetFields':hiddenFields.clear();savePref('fields',[]);applyFields();savePref('view',currentState());showFields();break;
    case 'peers':peerMatch=-1;peers();break;
    case 'league':multi='league';tab=4;render();break;
-   case 'share':{
-    const url=shareURL();
-    popup('分享当前页',`<p>链接包含当前场次、页面和筛选条件，不含关注名单。</p><input id="copyLink" aria-label="分享链接" style="width:100%;padding:10px" readonly value="${E(url)}"><div class="tools">${button('copy','复制链接')}<a target="_blank" rel="noopener" href="${E(url)}">打开分享页 ↗</a><span id="copyStatus" role="status"></span></div>`);
-    $('copyLink').select();
-    try{await navigator.clipboard.writeText(url);if($('copyStatus'))$('copyStatus').textContent='已复制，可直接粘贴'}catch{if($('copyStatus'))$('copyStatus').textContent='请长按链接复制'}
-    break
-   }
-   case 'copy':{
-    $('copyLink').select();
-    try{await navigator.clipboard.writeText($('copyLink').value);$('copyStatus').textContent='已复制，可直接粘贴'}catch{$('copyStatus').textContent='请长按链接复制'}
-    break
-   }
-   case 'picture':{
-    const root=el.closest('.panel');
-    saveTable(root,gid+' · '+root.querySelector('h3').firstChild.textContent.trim(),fixtures[mid].label);break
-   }
-   case 'portrait':saveTableForPeople();break;
-   case 'growthPng':saveTable($('view').querySelector('.extra'),historyName+' · 个人成长',[historyJob||'全部职业',historySide||'全部位置','近场均值与历史最高'].join(' · '));break;
    case 'ranks':{
     const name=historyName;el.disabled=true;el.textContent='正在计算排名…';
     try{await loadArchive(growthRecords(name).map(r=>r.match),renderToken);if(tab===6&&historyName===name){showRanks=name;render()}}
@@ -352,9 +294,5 @@ function bindExtras(){
    }
   }
  })
-}
-function saveTableForPeople(){
- const root=$('portrait');
- for(const card of root.querySelectorAll('.panel'))saveTable(card,root.firstElementChild.textContent+' · '+card.querySelector('h3').innerText,card.querySelector('.tools').innerText)
 }
 

@@ -181,3 +181,5 @@ private.html 是无数据的本机查看工具，直接在浏览器中读取 1�
 
 ### 私密后台自动部署准备
 GitHub Actions 的 Private battles 仅允许正式仓库 main，首次由管理员手动运行，之后仅后台脚本变动触发。三个 Actions secrets 为 CLOUDFLARE_ACCOUNT_ID、CLOUDFLARE_API_TOKEN 和独立随机 ADMIN_KEY（32–128 位英文大小写、数字、下划线、短横线）。仅限专用账户 Workers Scripts Edit 与 D1 Edit，须先设置 workers.dev 子域名。Worker 与数据库名均为 nshbattle-private，请使用空白专用账号。不要把令牌或战报写入代码、日志和聊天。更新密钥后手动运行。上线前用非私密数据复测授权与撤销。
+
+2026-12-18 首次部署若缺少 workers.dev 子域名则自动注册随机名称，保留现有子域名。

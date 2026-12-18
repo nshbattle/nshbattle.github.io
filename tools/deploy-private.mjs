@@ -14,7 +14,13 @@ async function api(path,method='GET',body,optional=false){
  return d.result
 }
 const name='nshbattle-private',marker='nshbattle-vault-v1',script='/workers/scripts/'+name;
-const sub=(await api('/workers/subdomain', 'GET', undefined,true))?.subdomain;
+let sub=(await api('/workers/subdomain','GET',undefined,true))?.subdomain;
+if(!sub){
+ const requested='nsh-'+crypto.randomUUID().slice(0,8);
+ await api('/workers/subdomain','PUT',{subdomain:requested});
+ sub=(await api('/workers/subdomain')).subdomain;
+ if(sub!==requested)throw Error('Check workers.dev registration');
+}
 if(!sub||!/^[a-z0-9-]+$/.test(sub))throw Error('Set up a free workers.dev subdomain in Workers & Pages');
 const prior=await api(script+'/settings','GET',undefined,true);
 if(prior&&!prior.tags?.includes(marker))throw Error('Unrelated Worker exists. Stopping.');

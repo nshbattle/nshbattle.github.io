@@ -244,22 +244,35 @@ function classEmblem(job){
  return key<0?'':`<i class="class-emblem emblem-${key}" aria-hidden="true"></i>`
 }
 function jobSummary(a,b,ca,cb){
- const k=duelMetric;
- function side(rows,cls,name,other){
-  const avg=rs=>rs.length?stats(rs)[k]/rs.length:0;
-  const value=avg(rows),peak=Math.max(value,avg(other));
-  const display=large.has(k)?fmt(k,value):value.toLocaleString('zh-CN',{maximumFractionDigits:2});
-  const sum=stats(rows)[k],first=duelOrder(rows,k)[0];
-  const best=first && !(healer(first)?output.has(k):k==='heal');
-  return `<span class="job-side job-${cls}"><strong>${E(name)}</strong><span>${rows.length}</span><span>${first?fmt(k,sum):'—'}</span><b class="avg" style="--length:${peak?100*value/peak:0}%">${first?display:'—'}</b><span>${best?E(first.name)+' <b>'+fmt(k,first[k])+'</b>':'—'}</span></span>`
+ const k=duelMetric,metric=E(duelName(k)),low=['death','taken'].includes(k);
+ const unit=large.has(k)?'万':'次';
+ const show=v=>large.has(k)?fmt(k,v):v.toLocaleString('zh-CN',{maximumFractionDigits:2});
+ function side(g,rows,color){
+  const sum=stats(rows)[k];
+  return {name:E(g.name),rows,color,sum,avg:rows.length?sum/rows.length:null}
  }
- const head=(g,c)=>`<span class="job-side job-${c}"><strong>${E(g.name)}</strong><span>人数</span><span>合计</span><b>人均</b><span>最佳玩家</span></span>`;
- return `<section class="panel duel-panel" id="duel"><h2>双方职业对比 · ${E(duelName(k))} <small>点击职业展开对位 · 短条比较双方同职业人均值</small></h2>
+ const jobs=duelJobs(ca,cb).map(j=>[j,side(a,ca.by[j]||[],'azure'),side(b,cb.by[j]||[],'rose')]);
+ const peak=Math.max(1,...jobs.map(([,x,y])=>Math.max(x.avg,y.avg)));
+ function cell(t){
+  return t.avg===null?'<span class="muted">未参战</span>':`<span class="${t.color}"><b>${show(t.avg)}</b><i style="--fill:${100*t.avg/peak}%"></i></span>`
+ }
+ function gap(x,y){
+  if(x.avg===null||y.avg===null)return '—';
+  const d=Math.abs(x.avg-y.avg),who=(low?x.avg<y.avg:x.avg>y.avg)?x:y;
+  if(!d)return '持平';
+  return `<span class="${who.color}">${who.name} ${low?'少':'多'} ${Number(show(d))===0?(large.has(k)?'&lt;0.1':'&lt;0.01'):show(d)}${unit}</span>`
+ }
+ function recap(t){
+  const first=duelOrder(t.rows,k)[0],best=first&&!(healer(first)?output.has(k):k==='heal');
+  return `<div><b class="${t.color}">${t.name} · ${t.rows.length}人</b>　${first?metric+'合计 '+fmt(k,t.sum)+unit:'未参战'}${best?'　'+(k==='death'?'重伤最少':'最高')+' '+E(first.name)+' '+fmt(k,first[k])+unit:''}</div>`
+ }
+ return `<section class="panel duel-panel" id="duel"><h2>双方职业对比 · 人均${metric}（${unit}） <small>点职业查看总量和双方个人排名</small></h2>
  <div class="duel-controls">${duelMetricButtons('duel-metric',k)}</div>
- <div class="mobile-key"><b class="duel-blue">上 · ${E(a.name)}</b><b class="duel-red">下 · ${E(b.name)}</b></div><div class="job-line job-head"><b>职业</b>${head(a,'blue')}${head(b,'red')}</div>
- ${duelJobs(ca,cb).map(j=>`<button class="job-line" data-duel-job="${E(j)}" aria-expanded="${duelJob===j}"><b class="job-title">${classEmblem(j)}<span>${E(j)}</span><i aria-hidden="true" class="job-chevron"></i></b>${side(ca.by[j]||[],'blue',a.name,cb.by[j]||[])}${side(cb.by[j]||[],'red',b.name,ca.by[j]||[])}</button>
- ${duelJob===j?`<div class="duel-controls"><b>${E(j)}对位</b>${['value','share'].map(m=>`<button data-duel-mode="${m}" class="${duelMode===m?'active':''}">${m==='share'?'占比 %':'总数值'}</button>`).join('')}<button data-action="peers" data-analysis="${E(j)}">查看职业分析 →</button></div>${matchupPanel(a,b,ca,cb)}`:''}`).join('')}
- <div class="foot">短条按每行较高人均值等比显示。最佳玩家取重伤最低值，其余取最高值。并列时按玩家名显示一人。缺席或非本职指标不列最佳玩家。</div></section>`
+ <div class="pairGrid pairLabels"><b>职业</b><b class="azure">${E(a.name)}</b><b class="rose">${E(b.name)}</b><b>人均差距</b></div>
+ ${jobs.map(([j,x,y])=>`<button class="pairGrid" data-duel-job="${E(j)}" aria-expanded="${duelJob===j}"><b>${classEmblem(j)}${E(j)}</b>${cell(x)}${cell(y)}<span>${gap(x,y)}</span></button>
+ ${duelJob===j?`<div class="pairRecap">${recap(x)}${recap(y)}</div><div class="duel-controls"><b>${E(j)}对位</b>${['value','share'].map(m=>`<button data-duel-mode="${m}" class="${duelMode===m?'active':''}">${m==='share'?'占比 %':'总数值'}</button>`).join('')}<button data-action="peers" data-analysis="${E(j)}">查看职业分析 →</button></div>${matchupPanel(a,b,ca,cb)}`:''}`).join('')}
+ <div class="foot">人均${metric}（${unit}）按各帮该职业的总量除以参战人数计算。条形越长，数值越大。差距按原始数据计算后取整或保留小数。</div></section>`
+
 }
 
 

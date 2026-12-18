@@ -121,7 +121,7 @@ function teamDuty(p){
   const side=inferredPosition(p);
   return side==='进攻'?'进攻拆塔':side==='防守'?'防守打人':'未判定'
  }
- if(p.note)return '暂配';
+ if(p.note&&inferredPosition(p)!==sideOf(p))return '暂配';
  const team=squadNames[p.squad];
  if(team.includes('保镖队'))return '进攻保镖';
  if(/塔前队|塔后队/.test(team))return '进攻拆塔';
@@ -163,7 +163,7 @@ function jobView(){
  const ctx=ctxs.get(g),mean=ctx.means[j];
  return `<div class="panel"><h3 class="${g===gs[0]?'duel-blue':'duel-red'}">${E(j)} · ${E(g.name)} <span>${ls.length} 人</span></h3>${table(orderedMetric(ls),ctx,{total:true,ranking:true,group:true,owner:g})}<div class="foot">全帮同职均值　${metrics.filter(([k])=>!(healer(ls[0])&&output.has(k))&&!(!healer(ls[0])&&k==='heal')).map(([k,n])=>n+' '+fmt(k,mean.sum[k]/mean.count)).join('　·　')}</div></div>`
  }).join('')).join('');
- $('view').innerHTML=controls+hint+metricBar()+'<div class="note">选定职业后，点职责可整组对比。勾选名字旁的方框可单独增减玩家。均值按各帮全体同职业玩家计算。</div>'+compare+ranks
+ $('view').innerHTML=controls+hint+metricBar()+'<div class="note">星号表示小队待确认，攻防数据与暂排一致时计入对应职责。点职责可整组对比。勾选名字旁的方框可单独增减玩家。均值按各帮全体同职业玩家计算。</div>'+compare+ranks
 }
 function selectDuty(d){
  const same=db[mid].guilds.filter(g=>analysisScope==='both'||(g.name===gid)===(analysisScope==='own')).flatMap(g=>g.players.filter(p=>!jobFilter||role(p)===jobFilter).map(p=>({p,id:JSON.stringify([g.name,p.name]),duty:teamDuty(p)})));

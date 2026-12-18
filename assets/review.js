@@ -94,10 +94,10 @@ async function person(name,guild='',index=mid){
  if(!groups.length){$('quick').close();openHistory(name);$('nav').scrollIntoView();return}
  const cards=groups.map(g=>{
   const p=g.players.find(x=>x.name===name),ctx=context(g.players),mean=ctx.means[role(p)];
-  return panel(`${g.name} · ${role(p)} · ${placement(p)}`,`<div class="tools">${tags(p,ctx)||'本场暂无称号'}</div>`+grid(['指标','本场','同职排名','同职均值','与均值差'],metrics.map(([k,n])=>{
+  return panel(`${g.name} · ${role(p)} · ${placement(p)}`,`<div class="tools">${tags(p,ctx)||'本场暂无称号'}</div>`+scoreDetail(match,g,p)+grid(['指标','本场','同职排名','同职均值','与均值差'],metrics.map(([k,n])=>{
    const avg=mean.sum[k]/mean.count;
    return [n,`<b class="${color(p,k,ctx)}">${duelValue(k,p[k])}</b>`,rankingOf(p,ctx,k),duelValue(k,avg),diffValue(k,p[k]-avg)]
-  })),'本场同帮同职责排名，并列同名次。承伤、重伤按从少到多排列。')
+  })),'本场同帮同职业排名，并列同名次。承伤、重伤按从少到多排列。')
  }).join('');
  popup(name,`<div class="tools">${starButton(name)}${historyLink(name)}</div><div><b>${E(name)} · ${E(fixtures[index].label)}</b>${cards}</div><div id="recent">读取近期战绩…</div>`);
  const target=$('recent');
@@ -285,7 +285,7 @@ function applyFields(){
  for(const el of document.querySelectorAll('#view [data-history-name].player-link'))el.classList.toggle('starred',stars.has(el.dataset.historyName));
 }
 function afterView(){
- updateGuide();
+
  savePref('view',currentState());
  $('fieldBtn').hidden=!([0,1,2,3,5].includes(tab));
  $('starBtn').textContent='★ 关注'+(stars.size?' '+stars.size:'');
@@ -297,7 +297,7 @@ function showFields(){
  popup('玩家表格显示字段',`<p class="small">默认全部显示。仅调整页面展示，原始数据与 CSV 保持完整。</p><div class="tools">${metrics.map(([k,n])=>`<label><input type="checkbox" data-field="${k}" ${hiddenFields.has(k)?'':'checked'}>${n}</label>`).join('')}</div>${button('resetFields','恢复全部字段')}`)
 }
 function bindExtras(){
- setupGuide();
+
  window.addEventListener('hashchange',()=>{
   if(!privateMode&&location.hash.startsWith('#view=')){
    $('quick').close(); restoreState();render();window.scrollTo(0,0)
@@ -326,6 +326,22 @@ function bindExtras(){
   const el=e.target.closest('button');
   if(!el)return;
   const d=el.dataset,box=$('quick');
+  if(d.scoreMatch!==undefined){
+   el.disabled=true;
+   try{
+    const index=Number(d.scoreMatch);
+    await loadMatch(index);
+    if(el.isConnected)await person(d.scorePlayer,d.scoreGuild,index)
+   }catch{el.textContent='重试评分'}finally{el.disabled=false}
+   return
+  }
+  if(d.axis!==undefined){
+   const area=el.closest('.score-chart');
+   area.querySelectorAll('[data-axis]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
+   area.querySelectorAll('.score-plot').forEach((plot,i)=>plot.hidden=i!==+d.axis);
+   return
+  }
+  if(d.scoreSort!==undefined){scoreOrder=scoreOrder===-1?1:-1;return render()}
   if(d.full){box.close();openHistory(d.full);$('nav').scrollIntoView();return}
   if(d.person)return person(d.person);
   if(d.star){
@@ -357,47 +373,86 @@ function bindExtras(){
 }
 
 
-// Each shortcut opens an existing report view; no extra data requests on first visit.
-function setupGuide(){
- const guide=$('reportGuide');
- if(!guide||guide.dataset?.ready||!guide.dataset)return;
- guide.dataset.ready='1';
- guide.open=!readPref('guideClosed',false)&&!location.hash.startsWith('#view=');
- guide.addEventListener('toggle',()=>savePref('guideClosed',!guide.open));
- guide.onclick=async e=>{
-  const btn=e.target.closest('[data-guide]');
-  if(!btn)return;
-  const dest=btn.dataset.guide;
-  guide.open=false;
-  if(dest==='search'){
-   const input=$('globalPlayer');
-   input.focus({preventScroll:true});input.select();input.scrollIntoView({block:'center'});return
-  }
-  if(dest==='close')return;
-  tab=Number(dest);
-  if(tab===0){resetRankFilters();search=''}
-  if(tab===1){jobFilter='';analysisScope='both';resetPeers()}
-  if(tab===4)multi='pair';
-  if(tab===5){versusRoleFilter='';versusGuildFilter=''}
-  await render();
-  const nav=$('nav');
-  nav.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'center'});
-  nav.scrollIntoView({block:'start'})
- }
+const navCopy=[
+ ['帮内排名','按击杀、伤害或评分排序'],['职业分析','选职业，对比拆塔、保镖和防守'],['战团战绩','看进攻和防守各团明细'],['小队战绩','查分队、队友和小队合计'],['多场复盘','对比两场表现和阵容变化'],['双方对比','看胜负、推塔和职业差距'],['查个人战绩','输入名字查历次表现和评分']
+];
+function reportNav(teams){
+ return navOrder.map(i=>{
+ const locked=!teams&&[2,3].includes(i);
+ return `<button data-tab="${i}" class="${tab===i?'active':''}" ${tab===i?'aria-current="page"':''} ${locked?'disabled':''}><b>${navCopy[i][0]}</b><small>${locked?'该帮会暂无分队资料':navCopy[i][1]}</small></button>`
+ }).join('')
 }
-function updateGuide(){
- const guide=$('reportGuide');
- if(!guide?.dataset)return;
- guide.hidden=false;
- const teams=hasTeams(),pair=db[mid].guilds.length>1;
- const links=[
- ['search','查我的战绩','输入名字中的一个字，选中自己'],
- ['0','看帮内排名','点表头按人伤、拆塔或治疗排序'],
- ['1','比同职业玩家','选职业，再多选拆塔、保镖或防守'],
- ...(teams?[['3','看我的小队','按队查看成员和小计'],['2','看攻防战团','点战团名称查看成员明细']]:[]),
- ...(pair?[['5','看双方差距','用目录直达推塔、职业和个人排行']]:[]),
- ...(compareChoices().length?[['4','对比两场表现','选一场作基准，查看同名玩家变化']]:[])
- ];
- $('guideLinks').innerHTML=links.map(([id,title,hint])=>`<button type="button" data-guide="${id}"><b>${title}</b><span>${hint}</span></button>`).join('');
- $('guideContext').textContent=(privateMode?'先选场次和帮会。':'先在上方选帮会约战或正式联赛，再选场次和帮会。')+(!teams?'当前帮会没有分队资料。':'')
+const scoreRules={
+ '进攻拆塔':{tower:60,break:15,damage:5,kill:3,assist:7,death:10},
+ '进攻保镖':{tower:35,break:5,damage:25,armor:5,kill:10,assist:10,death:10},
+ '防守输出':{damage:40,armor:10,kill:25,assist:15,death:10},
+ '进攻治疗':{heal:45,revive:25,assist:10,death:20},
+ '防守治疗':{heal:50,revive:20,assist:15,death:15},
+ '进攻铁衣':{taken:30,tower:30,damage:5,assist:15,death:20},
+ '防守前排':{taken:30,damage:25,kill:10,assist:15,death:20}
+};
+function scoreRole(p){
+ const side=sideOf(p);
+ if(!['进攻','防守'].includes(side)||role(p)==='鸿音待确认')return '';
+ if(p.note&&!healer(p)&&inferredPosition(p)!==side)return '';
+ if(healer(p))return side+'治疗';
+ if(p.job==='铁衣')return side==='进攻'?'进攻铁衣':'防守前排';
+ if(side==='防守')return '防守输出';
+ return teamDuty(p)==='进攻保镖'?'进攻保镖':'进攻拆塔'
+}
+const ratings=new WeakMap();
+function rating(m,g,p){
+ if(ratings.has(p))return ratings.get(p);
+ const duty=scoreRole(p),same=x=>role(x)===role(p)&&scoreRole(x)===duty;
+ let pool=g.players.filter(same),basis='本帮';
+ if(pool.length<4){
+  const both=m.guilds.flatMap(t=>t.players.filter(same));
+  if(both.length>pool.length){pool=both;basis='双方'}
+ }
+ const approx=pool.some(x=>x.note||!squadNames[x.squad]);
+ const result={duty,pool,basis,approx,parts:[],total:null};
+ ratings.set(p,result);
+ if(!duty||pool.length<2)return result;
+ const sums=stats(pool),weights={...scoreRules[duty]};
+ for(const [k,to] of [['armor','damage'],['break','tower']]){
+  if(weights[k]&&!sums[k]){weights[to]+=weights[k];delete weights[k]}
+ }
+ const keys=Object.keys(weights).filter(k=>k==='death'||sums[k]>0);
+ const denom=keys.reduce((s,k)=>s+weights[k],0);
+ if(denom<=weights.death||!p.damage&&!p.tower&&!p.heal&&!p.assist&&!p.kill&&!p.revive)return result;
+ for(const k of keys){
+  const mean=sums[k]/pool.length,weight=100*weights[k]/denom;
+  const raw=k==='death'?70-5*(p[k]-mean):70*Math.pow(p[k]/mean,.65);
+  const points=Math.max(0,Math.min(100,raw))*weight/100;
+  result.parts.push({k,mean,weight,points})
+ }
+ result.total=result.parts.reduce((s,x)=>s+x.points,0);
+ return result
+}
+function scoreText(r){
+ if(r.total===null)return '—';
+ return r.total.toFixed(1)+(r.pool.length<4||r.approx?' · 参考':'')
+}
+let scoreOrder=0;
+function scoreCell(g,p){
+ const r=rating(db[mid],g,p);
+ return `<td><button class="player-link rating-link" data-guild="${E(g.name)}" data-history-name="${E(p.name)}" title="查看评分依据">${scoreText(r)}</button></td>`
+}
+function scoreDetail(m,g,p){
+ const r=rating(m,g,p),d=r.duty;
+ const base=r.total===null?(d?(r.pool.length<2?'同职业同职责仅 1 人':'有效数据不足'):'无法确定攻防职责'):`${r.basis}同职业同职责 · ${r.pool.length} 人（含本人）${r.approx?' · 含推断或暂配':''}`;
+ const kda=(p.kill+p.assist)/Math.max(1,p.death);
+ const summary=`<div class="score-head"><div><small>${d||'职责待确认'} · 试算评分</small><strong>${scoreText(r)}</strong><small>${base}</small></div><div><small>击杀 / 助攻 / 重伤</small><b>${p.kill} / ${p.assist} / ${p.death}</b><small>KDA ${kda.toFixed(2)} · 分母最低为 1</small></div></div>`;
+ const details=r.total===null?'':`<details class="score-formula"><summary>评分明细与公式</summary><p>同组均值为 70 分。单项分 = 70 ×（个人值 ÷ 均值）<sup>0.65</sup>，生存分 = 70 − 5 ×（个人重伤 − 平均重伤）。单项限 0～100 分，乘权重后相加。承伤仅前排计正分。全组无卸甲时权重归入相应伤害，其余全零正向项不计，剩余权重按比例分配。</p>${grid(['指标','本场','参照均值','权重','得分'],r.parts.map(({k,mean,weight,points})=>[k==='death'?'生存（重伤）':labelOf(k),duelValue(k,p[k]),duelValue(k,mean),+weight.toFixed(2)+'%','+'+points.toFixed(2)]))}<p>本场同职业同职责优先取本帮，不足 4 人再找双方。样本少于 4 人或含推断、暂配时标为参考。分项显示有舍入，KDA 不重复计分。</p></details>`;
+ const axes=healer(p)?['heal','revive','assist','taken','death']:['tower','damage','kill','assist','death'];
+ const sets=[['同职责',r.pool],['同职业',g.players.filter(x=>role(x)===role(p))],['全帮',g.players]].filter(([n,ls])=>ls.length>1&&(n!=='同职责'||d));
+ function chart([name,ls],i){
+  const sums=stats(ls),avg=k=>sums[k]/ls.length;
+  const pt=(j,radius)=>[110+radius*Math.sin(j*2*Math.PI/5),95-radius*Math.cos(j*2*Math.PI/5)].map(n=>n.toFixed(1)).join(',');
+  const polygon=f=>axes.map((k,j)=>pt(j,57*f(k))).join(' ');
+  const labels=axes.map((k,j)=>{const [x,y]=pt(j,78).split(',');return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle">${labelOf(k)}</text>`}).join('');
+  const scale=k=>Math.max(1,avg(k),p[k]);
+  return `<div class="score-plot" ${i?'hidden':''}><svg viewBox="0 0 220 175" role="img" aria-label="五维原值比较">${[.33,.66,1].map(n=>`<polygon points="${polygon(()=>n)}" fill="none" stroke="#d6dfed"/>`).join('')}<polygon points="${polygon(k=>avg(k)/scale(k))}" fill="#dc895922" stroke="#c36a37" stroke-dasharray="4 2"/><polygon points="${polygon(k=>p[k]/scale(k))}" fill="#486bcd26" stroke="#4263b5" stroke-width="2"/>${labels}</svg><div><small>蓝线为本人，橙线为${i===0&&name==='同职责'?r.basis:name==='全帮'?'':'本帮'}${name}均值（${ls.length} 人）。百分比为相对均值的变化。各轴按较大值缩放，重伤越少越好。</small>${axes.map(k=>`<div class="score-row"><span>${labelOf(k)}</span><b>${duelValue(k,p[k])}</b><span>${avg(k)?new Intl.NumberFormat('zh-CN',{style:'percent',signDisplay:'exceptZero'}).format(p[k]/avg(k)-1):'—'}</span></div>`).join('')}</div></div>`
+ }
+ return summary+details+(sets.length?`<div class="score-chart"><div class="tools">本场对比 ${sets.map(([n],i)=>`<button data-axis="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div>${sets.map(chart).join('')}</div>`:'')
 }

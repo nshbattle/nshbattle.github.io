@@ -318,22 +318,6 @@ button.job-line .job-side{min-height:32px}
 .analysis-tools button[aria-pressed=true]{background:#405897;color:white;border-color:#405897}
 .job-picker ~ .metricbar{position:static}
 .job-line:focus-visible{outline:2px solid #425ea3;outline-offset:-2px}
-#reportGuide{margin:0 0 12px;border:1px solid #d9e2f3;border-radius:10px;background:#f8faff;color:#273d68}
-#reportGuide summary{display:flex;align-items:center;gap:9px;cursor:pointer;padding:10px 14px;font-size:14px;font-weight:700;list-style:none}
-#reportGuide summary::-webkit-details-marker{display:none}
-#reportGuide summary span,#reportGuide p,.guide-tip{font-size:12px;color:#586880;font-weight:400}
-#reportGuide summary:after{content:"展开 ﹀";margin-left:auto;font-size:12px}
-#reportGuide[open] summary:after{content:"收起 ︿"}
-#reportGuide p{margin:0 14px 10px}
-#guideLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;padding:0 12px}
-#guideLinks button{background:white;border:1px solid #dbe3ef;border-radius:8px;padding:11px;text-align:left;white-space:normal;line-height:1.5;color:#30446a}
-#guideLinks button:first-child,#guideLinks button:hover{background:#eaf0ff;border-color:#a5b9e4}
-#guideLinks b{display:block;font-size:14px}
-#guideLinks b:after{content:"→";float:right;color:#526fab}
-#guideLinks span{display:block;color:#586880;font-size:12px;margin-top:4px}
-.guide-tip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px}
-.guide-tip button{color:#385798;border:0;background:none;white-space:nowrap}
-@media(max-width:720px){#guideLinks{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 8px}#guideLinks button{padding:8px}#guideLinks button:first-child:last-of-type,#guideLinks button:first-child:nth-last-child(odd){grid-column:1/-1}#reportGuide summary{padding:10px;gap:6px}#reportGuide summary span{font-size:11px}.guide-tip{padding:8px}}
 
 .job-line>.job-title{gap:7px;padding:0 9px;justify-content:flex-start}
 .job-title span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -357,3 +341,27 @@ button.job-line .job-side{min-height:32px}
 .emblem-8{--ink-level:0.76;--x:60.9195%;--y:85.6481%}
 .emblem-9{--ink-level:0.74;--x:80.0287%;--y:85.6481%}
 .emblem-10{--ink-level:0.98;--x:98.7069%;--y:85.6481%}
+/* 导航与职责评分 */
+#nav{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:5px;gap:3px}
+#nav button{white-space:normal;border-radius:7px;padding:10px 4px;line-height:1.45;min-width:0}
+#nav small{display:block;margin-top:4px;font-size:12px;font-weight:400;color:#64738c}
+#nav .active small{color:#425b94}
+#nav button:hover:not(:disabled){background-color:#f0f4ff}
+#nav button:disabled{opacity:.65}
+@media(max-width:1250px){#nav{grid-template-columns:repeat(4,1fr)}#nav button:last-child{grid-column:span 2}}
+@media(max-width:720px){#nav{grid-template-columns:repeat(2,1fr)}#nav button{padding:7px 2px;font-size:13px}#nav small{font-size:11px;margin-top:1px}}
+.score-head{display:flex;align-items:center;gap:20px;justify-content:space-between;background:#f4f7fe;padding:14px;border-radius:10px}
+.score-head>*{display:grid;gap:4px}
+.score-head strong{font-size:21px;color:#38539a}
+.score-head small,.score-plot small,.score-formula p{color:#586985;font-size:12px;line-height:1.6}
+.score-formula{padding:10px 0}
+.score-formula summary{cursor:pointer;color:#395899;font-weight:600;font-size:13px}
+.score-chart .tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.score-chart button[aria-pressed=true]{background:#395693;color:white}
+.score-plot:not([hidden]){display:grid;grid-template-columns:minmax(180px,32%) 1fr;align-items:center;gap:16px;padding:8px 0 14px}
+.score-plot[hidden]{display:none!important}
+.score-plot svg{width:100%;max-height:205px;font-size:11px;fill:#354868}
+.score-row{display:grid;grid-template-columns:1fr 1fr 70px;gap:6px;text-align:right;padding:5px 0;border-bottom:1px solid #e9edf4;font-size:13px;font-variant-numeric:tabular-nums}
+.score-row span:first-child{text-align:left}
+.score-row span:last-child,.player-table .rating-link{color:#395899}
+@media(max-width:600px){.score-plot:not([hidden]){grid-template-columns:1fr;gap:4px}.score-plot svg{max-height:168px}.score-head{gap:8px;padding:9px}.score-head strong{font-size:17px}.score-head b{font-size:14px}}

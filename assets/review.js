@@ -17,8 +17,18 @@ function savePref(key,value){
 }
 const stars=new Set(readPref('stars',[]));
 let multi='pair',leagueKey='kill',historyJob='',historySide='',historyOwner='',showRanks='',snapshot='',peerSide='',peerSet=new Set();
-const sideOf=p=>p.squad>=0?groupOf(p.squad).slice(0,2):'未分队';
-const placement=p=>(squadNames[p.squad]?.split(' / ')[0]||'未提供分队')+(p.note?'（暂配）':'');
+// Only infer a broad position. Never manufacture a squad assignment.
+function inferredPosition(p){
+ if(healer(p)||role(p)==='鸿音待确认')return '未判定';
+ const siege=p.tower+p.break,combat=p.damage+p.armor;
+ if(Math.max(siege,combat)<1000000)return '未判定';
+ if(siege>=1.25*combat)return '进攻';
+ if(combat>=1.25*siege)return '防守';
+ return '未判定'
+}
+const sideOf=p=>squadNames[p.squad]?groupOf(p.squad).slice(0,2):inferredPosition(p);
+const positionLabel=p=>sideOf(p)==='未判定'?'未判定':sideOf(p)+'（推断）';
+const placement=p=>(squadNames[p.squad]?.split(' / ')[0]||positionLabel(p))+(p.note?'（暂配）':'');
 const labelOf=k=>metrics.find(m=>m[0]===k)?.[1];
 const shareOf=(v,t)=>t?(v/t*100).toFixed(1)+'%':'—';
 const diffValue=(k,v)=>v===0?'持平':(v>0?'+':'−')+duelValue(k,Math.abs(v));
@@ -107,7 +117,10 @@ function recap(a,b){
 }
 const peerDuties=new Set();
 function teamDuty(p){
- if(!Number.isInteger(p.squad)||!squadNames[p.squad])return '未分队';
+ if(!squadNames[p.squad]){
+  const side=inferredPosition(p);
+  return side==='进攻'?'进攻拆塔':side==='防守'?'防守打人':'未判定'
+ }
  if(p.note)return '暂配';
  const team=squadNames[p.squad];
  if(team.includes('保镖队'))return '进攻保镖';
@@ -136,11 +149,12 @@ function jobView(){
  const controls=`<div class="filters job-picker">${['',...jobs].map(j=>`<button data-job-filter="${E(j)}" class="${j===jobFilter?'active':''}" aria-pressed="${j===jobFilter}">${E(j||'全部')} <span>${j?all.filter(x=>role(x.p)===j).length:all.length}</span></button>`).join('')}${picked.length?`<button class="picked-jump" data-action="seePeers">查看对比 · ${picked.length} 人</button>`:''}</div>
  <div class="panel analysis-tools"><div class="tools">${[['own','己方'],['other','对方'],['both','双方']].slice(0,gs.length>1?3:1).map(([id,n])=>`<button data-analysis-scope="${id}" aria-pressed="${analysisScope===id}">${n}</button>`).join('')}
  <label>位置 ${choose('peerSide',pickOptions(same.map(x=>sideOf(x.p)),'全部位置'),peerSide)}</label></div>
- <div class="tools duty-bar"><b>职责可多选</b>${['','进攻拆塔','进攻保镖','防守打人','暂配','未分队'].map(d=>{
+ <div class="tools duty-bar"><b>职责可多选</b>${['','进攻拆塔','进攻保镖','防守打人','暂配','未判定'].map(d=>{
  const count=d?same.filter(x=>x.duty===d).length:same.length;
  return count?`<button data-duty="${d}" aria-pressed="${d?peerDuties.has(d):!peerDuties.size}">${d||'全部'} ${count}</button>`:''
  }).join('')}</div></div>`;
  const guilds=groups.filter(g=>picked.some(x=>x.g===g)),contexts=guilds.map(g=>context(g.players));
+ const hint=same.some(x=>!squadNames[x.p.squad])?'<div class="foot">无排班时按伤害推断攻防。建筑伤害加破塔卸甲与人伤加人伤卸甲相比，较高项至少 100 万且领先至少 25% 才归类。治疗和证据不足者保留未判定，保镖仅按排班识别。</div>':'';
  const compare=picked.length?panel(E(jobFilter)+' · 已选 '+picked.length+' 人',button('clearPeers','清空选择')+grid(['指标',...picked.map(x=>E(x.p.name+' · '+x.g.name)),...guilds.map(g=>E(g.name)+'同职均值')],metrics.map(([k,n])=>[n,...picked.map(({p,g})=>`<b class="${color(p,k,contexts[guilds.indexOf(g)])}">${duelValue(k,p[k])}</b>`),...contexts.map(c=>duelValue(k,c.means[jobFilter].sum[k]/c.means[jobFilter].count))]))):'';
  const ctxs=new Map(groups.map(g=>[g,context(g.players)]));
  const ranks=jobs.map(j=>groups.map(g=>{
@@ -149,7 +163,7 @@ function jobView(){
  const ctx=ctxs.get(g),mean=ctx.means[j];
  return `<div class="panel"><h3 class="${g===gs[0]?'duel-blue':'duel-red'}">${E(j)} · ${E(g.name)} <span>${ls.length} 人</span></h3>${table(orderedMetric(ls),ctx,{total:true,ranking:true,group:true,owner:g})}<div class="foot">全帮同职均值　${metrics.filter(([k])=>!(healer(ls[0])&&output.has(k))&&!(!healer(ls[0])&&k==='heal')).map(([k,n])=>n+' '+fmt(k,mean.sum[k]/mean.count)).join('　·　')}</div></div>`
  }).join('')).join('');
- $('view').innerHTML=controls+metricBar()+'<div class="note">选定职业后，点职责可整组对比。勾选名字旁的方框可单独增减玩家。均值按各帮全体同职业玩家计算。</div>'+compare+ranks
+ $('view').innerHTML=controls+hint+metricBar()+'<div class="note">选定职业后，点职责可整组对比。勾选名字旁的方框可单独增减玩家。均值按各帮全体同职业玩家计算。</div>'+compare+ranks
 }
 function selectDuty(d){
  const same=db[mid].guilds.filter(g=>analysisScope==='both'||(g.name===gid)===(analysisScope==='own')).flatMap(g=>g.players.filter(p=>!jobFilter||role(p)===jobFilter).map(p=>({p,id:JSON.stringify([g.name,p.name]),duty:teamDuty(p)})));

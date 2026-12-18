@@ -383,55 +383,45 @@ function reportNav(teams){
  }).join('')
 }
 const scoreRules={
- '进攻拆塔':{tower:60,break:20,kill:5,assist:5,death:10},
- '进攻保镖':{tower:50,break:20,kill:10,assist:10,death:10},
- '防守输出':{damage:45,armor:5,kill:30,assist:10,death:10},
- '进攻治疗':{heal:45,revive:25,assist:10,death:20},
- '防守治疗':{heal:50,revive:20,assist:15,death:15},
- '进攻铁衣':{tower:40,break:20,taken:20,kill:5,death:15},
- '防守前排':{damage:35,kill:20,taken:25,assist:5,death:15}
+ 进攻:{tower:.74,break:.20,damage:.10},
+ 防守:{damage:.45,armor:.20},
+ 治疗:{heal:.49}
 };
 function scoreRole(p){
+ if(healer(p))return '治疗';
+ if(role(p)==='鸿音待确认')return '';
+ if(p.job==='玄机'){
+  if(p.tower>0&&p.tower>=1.25*p.damage)return '进攻';
+  if(p.damage>0&&p.damage>=1.25*p.tower)return '防守';
+  return p.kill>=10?'防守':'进攻'
+ }
  const side=sideOf(p);
- if(!['进攻','防守'].includes(side)||role(p)==='鸿音待确认')return '';
- if(p.note&&!healer(p)&&inferredPosition(p)!==side)return '';
- if(healer(p))return side+'治疗';
- if(p.job==='铁衣')return side==='进攻'?'进攻铁衣':'防守前排';
- if(side==='防守')return '防守输出';
- return teamDuty(p)==='进攻保镖'?'进攻保镖':'进攻拆塔'
+ return side==='进攻'||side==='防守'?side:''
 }
 const ratings=new WeakMap();
 function rating(m,g,p){
  if(ratings.has(p))return ratings.get(p);
- const duty=scoreRole(p),same=x=>role(x)===role(p)&&scoreRole(x)===duty;
- let pool=g.players.filter(same),basis='本帮';
- if(pool.length<4){
-  const both=m.guilds.flatMap(t=>t.players.filter(same));
-  if(both.length>pool.length){pool=both;basis='双方'}
- }
- const approx=pool.some(x=>x.note||!squadNames[x.squad]);
- const result={duty,pool,basis,approx,parts:[],total:null};
+ const duty=scoreRole(p),heal=duty==='治疗',tank=p.job==='铁衣';
+ const pool=duty?g.players.filter(x=>scoreRole(x)===duty):[];
+ const approx=!heal&&p.job!=='玄机'&&(!!p.note||!squadNames[p.squad]);
+ const result={duty,pool,basis:'本帮',approx,parts:[],total:null};
  ratings.set(p,result);
- if(!duty||pool.length<2)return result;
- const sums=stats(pool),weights={...scoreRules[duty]};
- for(const [k,to] of [['armor','damage'],['break','tower']]){
-  if(weights[k]&&!sums[k]){weights[to]+=weights[k];delete weights[k]}
+ if(!duty)return result;
+ const rates={...scoreRules[duty],kill:(heal||tank) ? .60:.80,assist:heal ? .004:.01,taken:.025,revive:.16,burn:.025,death:heal?-.80:tank?-.56:-.40};
+ if(role(p)==='奶鸿')rates.heal=.61;
+ // Keep raw integer stats and thousandths of a coefficient until the final division.
+ let sum=0;
+ for(const [k,rate] of Object.entries(rates)){
+  const large=['damage','tower','armor','break','heal','taken'].includes(k);
+  const scaled=p[k]*Math.round(rate*1000)*(large?1:1000000);
+  sum+=scaled;
+  result.parts.push({k,rate,large,points:scaled/1e9})
  }
- const keys=Object.keys(weights).filter(k=>k==='death'||sums[k]>0);
- const denom=keys.reduce((s,k)=>s+weights[k],0);
- if(denom<=weights.death||!keys.some(k=>k!=='death'&&p[k]>0))return result;
- for(const k of keys){
-  const mean=sums[k]/pool.length,weight=100*weights[k]/denom;
-  const raw=k==='death'?70-5*(p[k]-mean):70*Math.pow(p[k]/mean,.65);
-  const points=Math.max(0,Math.min(100,raw))*weight/100;
-  result.parts.push({k,mean,weight,points})
- }
- result.total=result.parts.reduce((s,x)=>s+x.points,0);
+ result.total=sum/1e9;
  return result
 }
 function scoreText(r){
- if(r.total===null)return '—';
- return r.total.toFixed(1)+(r.pool.length<4||r.approx?' · 参考':'')
+ return r.total===null?'—':r.total.toFixed(2)+(r.approx?' · 参考':'')
 }
 let scoreOrder=0;
 function scoreCell(g,p){
@@ -440,11 +430,12 @@ function scoreCell(g,p){
 }
 function scoreDetail(m,g,p){
  const r=rating(m,g,p),d=r.duty;
- const base=r.total===null?(d?(r.pool.length<2?'同职业同职责仅 1 人':'有效数据不足'):'无法确定攻防职责'):`${r.basis}同职业同职责 · ${r.pool.length} 人（含本人）${r.approx?' · 含推断或暂配':''}`;
+ const auto=p.job==='玄机';
+ const base=!d?'职责待确认':auto?'数据判定 · 保留原分队':healer(p)?role(p):p.job==='铁衣'?'铁衣 · '+placement(p):placement(p);
  const kda=(p.kill+p.assist)/Math.max(1,p.death);
- const summary=`<div class="score-head"><div><small>${d||'职责待确认'} · 试算评分</small><strong>${scoreText(r)}</strong><small>${base}</small></div><div><small>击杀 / 助攻 / 重伤</small><b>${p.kill} / ${p.assist} / ${p.death}</b><small>KDA ${kda.toFixed(2)} · 分母最低为 1</small></div></div>`;
- const details=r.total===null?'':`<details class="score-formula"><summary>评分明细与公式</summary><p>${healer(p)?'治疗按支援与生存评分。':d.startsWith('进攻')?'进攻侧重建筑伤害和破塔卸甲，人伤与人伤卸甲不计分。':'防守侧重人伤和击杀，建筑伤害与破塔卸甲不计分。'}同组均值为 70 分。单项分 = 70 ×（个人值 ÷ 均值）<sup>0.65</sup>，生存分 = 70 − 5 ×（个人重伤 − 平均重伤）。单项限 0～100 分，乘权重后相加。承伤仅前排计正分。全组无卸甲时权重归入相应伤害，其余全零正向项不计，剩余权重按比例分配。</p>${grid(['指标','本场','参照均值','权重','得分'],r.parts.map(({k,mean,weight,points})=>[k==='death'?'生存（重伤）':labelOf(k),duelValue(k,p[k]),duelValue(k,mean),+weight.toFixed(2)+'%','+'+points.toFixed(2)]))}<p>本场同职业同职责优先取本帮，不足 4 人再找双方。样本少于 4 人或含推断、暂配时标为参考。分项显示有舍入，KDA 不重复计分。</p></details>`;
- const axes=d&&!healer(p)?(d==='防守输出'?['damage','kill','armor','assist','death']:Object.keys(scoreRules[d])):healer(p)?['heal','revive','assist','taken','death']:['tower','damage','kill','assist','death'];
+ const summary=`<div class="score-head"><div><small>${d||'未判定'}评分 · V9.2</small><strong>${scoreText(r)}</strong><small>${E(base)}</small></div><div><small>击杀 / 助攻 / 重伤</small><b>${p.kill} / ${p.assist} / ${p.death}</b><small>KDA ${kda.toFixed(2)} · 分母最低为 1</small></div></div>`;
+ const details=!d?'':`<details class="score-formula"><summary>评分明细与公式</summary>${auto?'<p>玄机按战绩评分。塔伤达到人伤的 1.25 倍算进攻，人伤达到塔伤的 1.25 倍算防守。两项接近或均为零时，击杀满 10 算防守，否则算进攻。</p>':''}<p>各项数值乘系数后相加，重伤扣分。伤害、卸甲、治疗和承伤每 100 万计 1 单位，其余按次。总分用原始数据计算，显示时四舍五入。</p>${grid(['指标','本场','系数','得分'],r.parts.map(({k,rate,large,points})=>[labelOf(k),large?(p[k]/1e6).toFixed(3)+' 百万':p[k],rate,(points>0?'+':'')+points.toFixed(2)]))}<p>下方均值仅供对比，不参与评分。KDA 不重复计分。</p></details>`;
+ const axes=healer(p)?['heal','revive','assist','taken','death']:d==='防守'?['damage','kill','armor','assist','death']:['tower','break','damage','kill','death'];
  const sets=[['同职责',r.pool],['同职业',g.players.filter(x=>role(x)===role(p))],['全帮',g.players]].filter(([n,ls])=>ls.length>1&&(n!=='同职责'||d));
  function chart([name,ls],i){
   const sums=stats(ls),avg=k=>sums[k]/ls.length;

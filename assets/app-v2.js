@@ -276,7 +276,7 @@ function jobSummary(a,b,ca,cb){
  const jobs=duelJobs(ca,cb).map(j=>[j,side(a,ca.by[j]||[],'azure'),side(b,cb.by[j]||[],'rose')]);
  function cell(t){
   const ties=t.rows.filter(p=>p[k]===t.value).length;
-  return `<span class="duelEntry ${t.color}"><span>${t.name}</span><span>${t.first?E(t.first.name):'未参战'}${ties>1?`<small>等${ties}人</small>`:''}</span><b>${t.first?show(t.value)+unit:'—'}</b></span>`
+  return `<span class="duelEntry ${t.color}"><span style="max-width:48%;flex-shrink:0">${t.name}${t.first?`<span style="white-space:nowrap">·${metric}${low?'最少':'最高'}</span>`:''}</span><span>${t.first?E(t.first.name):'未参战'}${ties>1?`<small>等${ties}人</small>`:''}</span><b>${t.first?show(t.value)+unit:'—'}</b></span>`
  }
  function gap(x,y){
   if(!x.rows.length||!y.rows.length)return '—';

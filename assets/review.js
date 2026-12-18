@@ -105,16 +105,42 @@ function recap(a,b){
  });
  return `<div class="recap"><strong>本场摘要</strong><b>${E(a.name)}</b> 相比 <b>${E(b.name)}</b>，${lines.join('，')}。${button('peers','同职业多人对比')}</div>`
 }
-function peers(){
- const all=db[mid].guilds.flatMap(g=>g.players.map(p=>({p,g,id:JSON.stringify([g.name,p.name])})));
+let peerDuty='';
+function teamDuty(p){
+ if(!Number.isInteger(p.squad)||!squadNames[p.squad])return '未分队';
+ if(p.note)return '暂配';
+ const team=squadNames[p.squad];
+ if(team.includes('保镖队'))return '进攻保镖';
+ if(/塔前队|塔后队/.test(team))return '进攻拆塔';
+ return team.startsWith('防守')?'防守打人':'未分队'
+}
+function peers(autoPick=false){
+ const all=db[mid].guilds.flatMap(g=>g.players.map(p=>({p,g,id:JSON.stringify([g.name,p.name]),duty:teamDuty(p)})));
  const jobs=[...new Set(all.map(x=>role(x.p)))].sort((a,b)=>a.localeCompare(b,'zh'));
- if(peerMatch!==mid||!jobs.includes(peerJob)){peerMatch=mid;peerJob=jobs.find(j=>j===(jobFilter||versusRoleFilter||rankFilters['职业']))||jobs[0];peerSet.clear();peerSide=''}
- const entries=all.filter(x=>role(x.p)===peerJob&&(!peerSide||sideOf(x.p)===peerSide));
+ if(peerMatch!==mid||!jobs.includes(peerJob)){
+  peerMatch=mid;peerJob=jobs.find(j=>j===(jobFilter||versusRoleFilter||rankFilters['职业']))||jobs[0];
+  peerSet.clear();peerSide='';peerDuty=''
+ }
+ const same=all.filter(x=>role(x.p)===peerJob);
+ const pool=same.filter(x=>!peerSide||sideOf(x.p)===peerSide);
+ const duties=['进攻拆塔','进攻保镖','防守打人','暂配','未分队'];
+ const chips=['',...duties].map(d=>{
+  const count=d?pool.filter(x=>x.duty===d).length:pool.length;
+  return count?`<button data-duty="${d}" aria-pressed="${peerDuty===d}">${d||'全部'} <span>${count}</span></button>`:''
+ }).join('');
+ const entries=pool.filter(x=>!peerDuty||x.duty===peerDuty);
+ if(autoPick&&duties.slice(0,3).includes(peerDuty))peerSet=new Set(entries.map(x=>x.id));
  const picked=entries.filter(x=>peerSet.has(x.id)),guilds=[...new Set(picked.map(x=>x.g))];
- const tools=`<div class="tools"><label>职业 ${choose('peerJob',jobs.map(j=>[j,j]),peerJob)}</label><label>位置 ${choose('peerSide',pickOptions(all.filter(x=>role(x.p)===peerJob).map(x=>sideOf(x.p)),'全部位置'),peerSide)}</label></div>`;
- const names=db[mid].guilds.map(g=>`<div class="tools"><b>${E(g.name)}</b>${entries.filter(x=>x.g===g).map(({p,id})=>`<button data-peer="${E(id)}" aria-pressed="${peerSet.has(id)}">${E(p.name)} · ${sideOf(p)}${p.note?'*':''}</button>`).join('')||'无匹配玩家'}</div>`).join('');
+ const tools=`<div class="tools"><label>职业 ${choose('peerJob',jobs.map(j=>[j,j]),peerJob)}</label><label>位置 ${choose('peerSide',pickOptions(same.map(x=>sideOf(x.p)),'全部位置'),peerSide)}</label><span class="small">已选 ${picked.length} 人</span>${picked.length?button('clearPeers','清空选择'):''}</div>
+ <div class="tools duty-bar"><b>小队职责</b>${chips}</div>
+ <p class="small">按小队任务分组，塔前、塔后归入拆塔。暂配和未分队单列。红绿评价与均值仍按本场各帮全体同职业玩家计算，奶鸿与输出鸿音分开。</p>`;
+ const names=db[mid].guilds.map(g=>{
+  const rows=entries.filter(x=>x.g===g);
+  if(!rows.length)return '';
+  return `<div class="tools peer-names"><b>${E(g.name)}</b>${rows.map(({p,id,duty})=>`<button data-peer="${E(id)}" aria-pressed="${peerSet.has(id)}" title="${E(squadNames[p.squad]||'未分队')}">${E(p.name)}<small>${peerDuty&&squadNames[p.squad]?E(squadNames[p.squad].split(' / ')[0]):duty}</small></button>`).join('')}</div>`
+ }).join('');
  const contexts=guilds.map(g=>context(g.players));
- popup('同职业多人对比',tools+names+(picked.length?grid(['指标',...picked.map(x=>E(x.p.name+' · '+x.g.name)),...guilds.map(g=>E(g.name)+'同职均值')],metrics.map(([k,n])=>[n,...picked.map(({p,g})=>`<b class="${color(p,k,contexts[guilds.indexOf(g)])}">${duelValue(k,p[k])}</b>`),...contexts.map(c=>duelValue(k,c.means[peerJob].sum[k]/c.means[peerJob].count))])):'<p>点选上方玩家，可跨帮会对比。</p>')+'<p class="small">位置仅用于筛选，均值仍按本场各帮全体同职责玩家计算。* 为暂配。</p>')
+ popup('同职业多人对比 · 同职责筛选',tools+names+(picked.length?grid(['指标',...picked.map(x=>E(x.p.name+' · '+x.g.name)),...guilds.map(g=>E(g.name)+'同职均值')],metrics.map(([k,n])=>[n,...picked.map(({p,g})=>`<b class="${color(p,k,contexts[guilds.indexOf(g)])}">${duelValue(k,p[k])}</b>`),...contexts.map(c=>duelValue(k,c.means[peerJob].sum[k]/c.means[peerJob].count))])):'<p>点选玩家进行对比，选择拆塔、保镖或防守可直接对比该组。</p>'))
 }
 
 function contribution(ps,small){
@@ -256,8 +282,8 @@ function bindExtras(){
    savePref('fields',[...hiddenFields]);applyFields();savePref('view',currentState());return
   }
   switch(el.id){
-   case 'peerJob':peerJob=v;peerSide='';peerSet.clear();return peers();
-   case 'peerSide':peerSide=v;peerSet.clear();return peers();
+   case 'peerJob':peerJob=v;peerDuty='';peerSide='';peerSet.clear();return peers();
+   case 'peerSide':peerSide=v;peerDuty='';peerSet.clear();return peers();
    case 'leagueKey':leagueKey=v;break;
    case 'archiveKey':archiveKey=v;break;
    case 'archiveOpponent':archiveOpponent=v;break;
@@ -281,6 +307,8 @@ function bindExtras(){
    if(!ok)alert('当前浏览器无法保存，关注仅本次有效。');
    return
   }
+  if(d.duty!==undefined){peerDuty=peerDuty===d.duty?'':d.duty;peerSet.clear();return peers(true)}
+  if(d.action==='clearPeers'){peerSet.clear();return peers()}
   if(d.peer){if(peerSet.has(d.peer))peerSet.delete(d.peer);else peerSet.add(d.peer);return peers()}
   if(d.multi){multi=d.multi;return render()}
   switch(d.action){

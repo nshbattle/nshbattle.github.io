@@ -262,3 +262,10 @@ tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
 
 #arena{font-weight:600;color:#354e85;background:#f0f4ff}
 .empty-archive .toolbar>:not(.arena-choice),.empty-archive :is(#historyForm,#legend,#nav,#status){display:none}
+
+.modal-body .duty-bar{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.duty-bar b{font-size:13px;color:#475672}
+.duty-bar span{margin-left:3px;opacity:.8;font-variant-numeric:tabular-nums}
+.peer-names small{display:block;font-size:11px;opacity:.8;line-height:1.5}
+.peer-names b{font-size:13px}
+.peer-names button{min-width:74px}

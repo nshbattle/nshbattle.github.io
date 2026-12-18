@@ -372,3 +372,16 @@ button.job-line .job-side{min-height:32px}
 .squads th:nth-child(4){width:54px}
 .squads .rating-link{max-width:none;font-size:11px}
 .squads [data-score-sort]{max-width:none;font-size:11px}
+
+.record-picker{padding:12px 16px}
+.record-picker summary{cursor:pointer;color:#39528a;font-weight:600}
+.record-picker .small{margin:10px 0}
+.record-picker label{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #e6ebf4;cursor:pointer}
+.record-picker input{width:17px;height:17px;flex:none;accent-color:#405c9c}
+.record-picker b{margin-left:auto;flex:none}
+.record-picker label:has(:not(:checked)[type=checkbox]){color:#737b89;background:#f6f7fa}
+#scoreBoard .duel-split>div{min-width:0}
+#scoreBoard .player-link{white-space:normal;overflow-wrap:anywhere}
+#scoreBoard h3.duel-blue{color:#365aab}
+#scoreBoard h3.duel-red{color:#c24048}
+@media(max-width:540px){#scoreBoard .duel-split{grid-template-columns:1fr}.record-picker label{font-size:12px}}

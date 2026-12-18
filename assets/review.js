@@ -90,7 +90,7 @@ function rankingOf(p,ctx,k){
 }
 function historyLink(n){return `<button class="primary" data-full="${E(n)}">完整历史战绩</button>`}
 async function person(name,guild='',index=mid){
- const match=db[index],groups=match.guilds.filter(g=>(!guild||g.name===guild)&&g.players.some(p=>p.name===name));
+ const match=reportAt(index),groups=match.guilds.filter(g=>(!guild||g.name===guild)&&g.players.some(p=>p.name===name));
  if(!groups.length){$('quick').close();openHistory(name);$('nav').scrollIntoView();return}
  const cards=groups.map(g=>{
   const p=g.players.find(x=>x.name===name),ctx=context(g.players),mean=ctx.means[role(p)];
@@ -99,10 +99,11 @@ async function person(name,guild='',index=mid){
    return [n,`<b class="${color(p,k,ctx)}">${duelValue(k,p[k])}</b>`,rankingOf(p,ctx,k),duelValue(k,avg),diffValue(k,p[k]-avg)]
   })),'本场同帮同职业排名，并列同名次。承伤、重伤按从少到多排列。')
  }).join('');
- popup(name,`<div class="tools">${starButton(name)}${historyLink(name)}</div><div><b>${E(name)} · ${E(fixtures[index].label)}</b>${cards}</div><div id="recent">读取近期战绩…</div>`);
+ popup(name,`<div class="tools">${starButton(name)}${historyLink(name)}</div><div><b>${E(name)} · ${E(historyMatchLabel({match:index}))}</b>${cards}</div><div id="recent">读取近期战绩…</div>`);
  const target=$('recent');
  try{
-  const entry=(await loadCatalog()).find(x=>x.name===name),records=(await loadPerson(entry)).slice(-5);
+  const entry=(await loadCatalog()).find(x=>x.name===name),records=(await loadPerson(entry)).filter(included).slice(-5);
+  if(!records.length){target.textContent='暂无计入统计的记录';return}
   const trendKey=healer(records.at(-1).p)?'heal':'kill',max=Math.max(1,...records.map(r=>r.p[trendKey]));
   target.innerHTML=panel('近期趋势 · '+labelOf(trendKey), '<div class="tools">'+records.map(r=>'<span class="meter" style="--pct:'+shareOf(r.p[trendKey],max)+'">'+duelValue(trendKey,r.p[trendKey])+'</span>').join(' → ')+'</div>'+grid(['场次','职业','击杀','人伤','建筑伤害','治疗量','重伤'],records.map(r=>[E(historyMatchLabel(r)+' · '+r.guild),E(role(r.p)),...['kill','damage','tower','heal','death'].map(k=>duelValue(k,r.p[k]))])))
  }catch{target.textContent='近期战绩读取失败，请重新打开。'}
@@ -250,7 +251,7 @@ async function loadArchive(indices,token){
  }))
 }
 function growthRecords(name){
- const all=playerCache.get(name);
+ const all=playerCache.get(name).filter(included);
  if(historyOwner!==name){historyOwner=name;historyJob=historySide=showRanks=''}
  if(!all.some(r=>role(r.p)===historyJob))historyJob='';
  const jobs=all.filter(r=>!historyJob||role(r.p)===historyJob);
@@ -258,17 +259,17 @@ function growthRecords(name){
  return jobs.filter(r=>!historySide||sideOf(r.p)===historySide)
 }
 function growth(name,rows,k){
- const all=playerCache.get(name),badges=new Map();
+ const all=playerCache.get(name).filter(included),badges=new Map();
  const filters=`<div class="tools panel">历史职业 ${choose('pastJob',pickOptions(all.map(r=>role(r.p)),'全部职业'),historyJob)} 位置 ${choose('pastSide',pickOptions(all.filter(r=>!historyJob||role(r.p)===historyJob).map(r=>sideOf(r.p)),'全部位置'),historySide)}${starButton(name)}</div>`;
  for(const r of rows)for(const [title] of r.awards)badges.set(title,(badges.get(title)||0)+1);
  const dates=[...new Set(rows.map(r=>r.match))];
  const windows=[5,10].map(n=>rows.filter(r=>dates.slice(-n).includes(r.match)));
  const sums=windows.map(w=>stats(w.map(r=>r.p)));
- const ranks=showRanks===name&&rows.every(r=>matchLoaded(r.match))?grid(['场次','帮会','职业',labelOf(k),'同职排名'],rows.map(r=>[E(historyMatchLabel(r)),E(r.guild),E(role(r.p)),duelValue(k,r.p[k]),rankingOf(r.p,context(getGuild(db[r.match],r.guild).players),k)])):button('ranks','查看同职排名变化');
+ const ranks=showRanks===name&&rows.every(r=>matchLoaded(r.match))?grid(['场次','帮会','职业',labelOf(k),'同职排名'],rows.map(r=>[E(historyMatchLabel(r)),E(r.guild),E(role(r.p)),duelValue(k,r.p[k]),rankingOf(r.p,context(getGuild(reportAt(r.match),r.guild).players),k)])):button('ranks','查看同职排名变化');
  return filters+panel('个人成长 · '+name,grid(['指标','历史最高','最高所在场次',...windows.map((w,i)=>`近${i?10:5}场均值（实有${Math.min(dates.length,i?10:5)}场）`)],metrics.map(([key,n])=>{
   const high=Math.max(...rows.map(r=>r.p[key])),peaks=rows.filter(r=>r.p[key]===high);
   return [n,duelValue(key,high),E(historyMatchLabel(peaks.at(-1)))+(peaks.length>1?` 等${peaks.length}条`:''),...windows.map((w,i)=>duelValue(key,sums[i][key]/w.length))]
- }))+`<div class="tools"><b>称号记录</b>${[...badges].map(([n,c])=>`${E(n)} × ${c}`).join('　')||'暂无'} </div><div class="tools">${labelOf(k)} · 按趋势指标排名 ${ranks.startsWith('<button')?ranks:''}</div>${ranks.startsWith('<div')?ranks:''}`,'最高值按数值记录，承伤、重伤排名从少到多。仅计实际参战，跨帮同名按记录平均。暂配位置以战报标记为准。')
+ }))+`<div class="tools"><b>称号记录</b>${[...badges].map(([n,c])=>`${E(n)} × ${c}`).join('　')||'暂无'} </div><div class="tools">${labelOf(k)} · 按趋势指标排名 ${ranks.startsWith('<button')?ranks:''}</div>${ranks.startsWith('<div')?ranks:''}`,'最高值按数值记录，承伤、重伤排名从少到多。仅计实际参战，同名按勾选记录平均。暂配位置以战报标记为准。')
 }
 
 function applyFields(){
@@ -326,6 +327,10 @@ function bindExtras(){
   const el=e.target.closest('button');
   if(!el)return;
   const d=el.dataset,box=$('quick');
+  if(d.board){
+   boardDuty=d.board;
+   const board=$('scoreBoard');board.outerHTML=scoreBoard(...db[mid].guilds);return
+  }
   if(d.scoreMatch!==undefined){
    el.disabled=true;
    try{

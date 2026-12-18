@@ -1,0 +1,5 @@
+/data/practice/
+*.csv
+.dev.vars*
+.env*
+.wrangler/

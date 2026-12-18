@@ -1,7 +1,7 @@
 
 'use strict';
 const $=id=>document.getElementById(id), E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fetchJSON=async path=>{const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw Error('读取失败 '+path+' ('+r.status+')');return r.json()};
+const fetchJSON=async path=>{if(privateMode)return privateArchive.read(path);const r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw Error('读取失败 '+path+' ('+r.status+')');return r.json()};
 const metrics=[['kill','击杀'],['assist','助攻'],['damage','人伤'],['armor','人伤卸甲'],['tower','建筑伤害'],['break','破塔卸甲'],['heal','治疗量'],['taken','承伤'],['death','重伤'],['revive','复活/清泉'],['burn','焚骨']];
 const large=new Set(['damage','armor','tower','break','heal','taken']), output=new Set(['kill','damage','armor','tower','break','burn']);
 const squadNames=['进攻一团 · 一队 / 塔后队','进攻二团 · 一队 / 塔前队','进攻一团 · 二队 / 塔前队','进攻二团 · 二队 / 塔后队','进攻一团 · 三队 / 塔前队','进攻二团 · 三队 / 保镖队','防守一团 · 一队','防守二团 · 三队','防守一团 · 二队','防守二团 · 四队'];
@@ -341,4 +341,4 @@ function bindPlayerSearch(id){
 bindPlayerSearch('historySearch');
 bindPlayerSearch('globalPlayer');
 
-const boot=start();
+const boot=privateMode?privateArchive.init():start();

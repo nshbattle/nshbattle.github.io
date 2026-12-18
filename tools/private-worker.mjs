@@ -1,0 +1,100 @@
+'use strict';
+function parseBattle(file,source){
+ const fail=msg=>{throw Error(msg)};
+ const clean=v=>{if(!v||v.length>60||/[<>&"'\x00-\x1f]/.test(v)||v in Object.prototype)fail('名称包含不支持的字符');return v};
+ if(!/^\d{8}_\d{3,6}_.+\.csv$/i.test(clean(file)))fail('请保留原始日期和时间文件名');
+ const lines=source.replace(/^\uFEFF/,'').split(/\r?\n/).filter(x=>x.trim()).map(line=>{
+  if(!/^"[^"]*"(,"[^"]*")*$/.test(line))fail('请使用游戏原始 CSV');
+  return line.slice(1,-1).split('","').map(x=>x.trim())
+ });
+ function number(x){if(!/^\d+$/.test(x)||!Number.isSafeInteger(+x))fail('发现缺失或无效数值');return +x}
+ const guilds=[];
+ for(let i=0;i<2;i++){
+  const team=lines.shift(),head=lines.shift();
+  if(team?.length!==2||head?.join(',')!=='玩家名字,职业,击败/清泉,助攻,资源,对玩家伤害,人伤卸甲,对建筑伤害,破塔卸甲,治疗值,承受伤害,重伤,复活/清泉,焚骨')fail('双方名单或表头不完整');
+  const name=clean(team[0]),count=number(team[1]),players=[],names=new Set();
+  if(!count||count>200||guilds.some(g=>g.name===name))fail('请核对帮名和人数');
+  for(let j=0;j<count;j++){
+   const row=lines.shift();
+   if(row?.length!==14||!/^\d+\/\d+$/.test(row[2]))fail('人数或击败/清泉格式有误');
+   const [rawKill,rawQing]=row[2].split('/').map(number);
+   const p={name:clean(row[0]),job:clean(row[1]),rawKill,rawQing,kill:rawKill+rawQing,squad:-1,note:'',roleOverride:''};
+   if(names.has(p.name))fail('同帮出现重复玩家');names.add(p.name);
+   'assist resource damage armor tower break heal taken death revive burn'.split(' ').forEach((k,n)=>p[k]=number(row[n+3]));
+   players.push(p);
+  }
+  guilds.push({name,count,players});
+ }
+ if(lines.length)fail('存在多余行，请核对人数');
+ return {file,guilds}
+}
+function battleSignature(m){
+ return JSON.stringify(m.guilds.map(g=>[g.name,g.players.map(p=>JSON.stringify(p)).sort()]).sort())
+}
+
+// 单文件 Worker。解析器与 assets/private.js 同步，绑定 DB 和 ADMIN_KEY。
+const origin='https://nshbattle.github.io';
+const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'};
+function reply(data,status=200){return Response.json(data,{status,headers})}
+function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
+const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
+const hash=async s=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));
+async function handle(request,env){
+ const u=new URL(request.url);
+ if(request.method==='GET'){
+  if(!['/','/assets/private.js','/assets/review.js','/assets/app-v2.js','/assets/style-v2.css'].includes(u.pathname))return reply({},404);
+  const page=u.pathname==='/';
+  const r=await fetch(origin+(page?'/private.html':u.pathname)+u.search,{redirect:'error'});
+  if(!r.ok)return reply({},502);
+  const body=page?(await r.text()).replace('<html lang=', '<html data-remote lang='):r.body;
+  return new Response(body,{headers:{...headers,'Content-Type':page?'text/html;charset=utf-8':u.pathname.endsWith('.css')?'text/css':'application/javascript'}})
+ }
+ const deny=()=>reply({},403);
+ if(request.method!=='POST'||u.pathname!=='/api'||request.headers.get('Origin')!==u.origin||request.headers.get('Content-Type')!=='application/json')return deny();
+ const auth=request.headers.get('Authorization')||'';
+ if(!auth.startsWith('Bearer ')||auth.length>300||!env.DB||!env.ADMIN_KEY||env.ADMIN_KEY.length<32)return deny();
+ const token=auth.slice(7),digest=await hash(token),secret=await hash(env.ADMIN_KEY);
+ let diff=0;for(let i=0;i<64;i++)diff|=digest.charCodeAt(i)^secret.charCodeAt(i);
+ const admin=diff===0;
+ if(!admin&&!/^[a-f0-9]{64}$/.test(token))return deny();
+ if(+request.headers.get('Content-Length')>500000)return reply({},413);
+ const {op,inputs,ids,days,id}=await request.json();
+ if(!admin&&op!=='shared')return deny();
+ const db=env.DB.withSession('first-primary');
+ const sql=(s,...args)=>args.length?db.prepare(s).bind(...args):db.prepare(s);
+ const all=async stmt=>(await stmt.all()).results;
+ if(admin&&op==='list'){
+  await db.batch([sql('CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY,file TEXT UNIQUE,body TEXT NOT NULL)'),sql('CREATE TABLE IF NOT EXISTS grants (id TEXT PRIMARY KEY,digest TEXT UNIQUE,ids TEXT NOT NULL,until INTEGER NOT NULL)')]);
+  const reports=await all(sql('SELECT id,file FROM reports ORDER BY file DESC'));
+  const links=await all(sql('SELECT id,ids,until FROM grants WHERE until=0 OR until>? ORDER BY rowid DESC',Date.now()));
+  return reply({reports,links:links.map(l=>({id:l.id,until:l.until,files:JSON.parse(l.ids).map(i=>reports.find(r=>r.id===i)?.file)}))})
+ }
+ if(op==='store'){
+  if(!Array.isArray(inputs)||inputs.length<1||inputs.length>2)return reply({},400);
+  const statements=[];
+  for(const x of inputs){
+   const m=parseBattle(x.file,x.source);
+   statements.push(sql('INSERT INTO reports(id,file,body) VALUES(?,?,?)',await hash(battleSignature(m)),m.file,JSON.stringify(m)))
+  }
+  try{await db.batch(statements)}catch(e){if(String(e).includes('UNIQUE'))return reply({},409);throw e}
+  return reply({ok:true})
+ }
+ if(op==='revoke'){await sql('DELETE FROM grants WHERE id=?',id).run();return reply({ok:true})}
+ let selected=ids;
+ if(op==='shared'){
+  const grant=await sql('SELECT ids FROM grants WHERE digest=? AND (until=0 OR until>?)',digest,Date.now()).first();
+  if(!grant)return deny();
+  selected=JSON.parse(grant.ids)
+ }
+ if(!['grant','open','shared'].includes(op)||!Array.isArray(selected)||!selected.length||selected.length>(op==='open'?50:2)||!selected.every(i=>typeof i==='string'&&/^[0-9a-f]{64}$/.test(i)))return deny();
+ const rows=await all(sql('SELECT body FROM reports WHERE id IN ('+selected.map(()=>'?').join(',')+') ORDER BY file',...selected));
+ if(rows.length!==selected.length)return deny();
+ if(op==='grant'){
+  if(![0,1,7,30].includes(days))return deny();
+  const token=random();
+  await sql('INSERT INTO grants VALUES(?,?,?,?)',random(),await hash(token),JSON.stringify(selected),days?Date.now()+days*86400000:0).run();
+  return reply({token})
+ }
+ return reply(rows.map(r=>JSON.parse(r.body)))
+}
+export default {async fetch(request,env){try{return await handle(request,env)}catch{return reply({},400)}}};

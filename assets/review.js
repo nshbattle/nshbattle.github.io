@@ -1,14 +1,18 @@
 'use strict';
-const archiveTypes=new Map([['guild','帮会约战'],['practice','个人约战'],['official','正式联赛']]);
-const requestedType=new URLSearchParams(location.search||'').get('arena');
+const privateMode=typeof privateArchive!=='undefined';
+const archiveTypes=new Map([['guild','帮会约战'],['official','正式联赛']]);
+if(privateMode)archiveTypes.set('practice','个人约战');
+const requestedType=privateMode?'practice':new URLSearchParams(location.search||'').get('arena');
 const arenaType=archiveTypes.has(requestedType)?requestedType:'guild';
 const arenaTitle=archiveTypes.get(arenaType);
 const arenaRoot=arenaType==='guild'?'data':'data/'+arenaType;
 const toolsKey='nsh.v3.'+(arenaType==='guild'?'':arenaType+'.');
 function readPref(key,fallback){
+ if(privateMode)return fallback;
  try{return JSON.parse(localStorage.getItem(toolsKey+key))??fallback}catch{return fallback}
 }
 function savePref(key,value){
+ if(privateMode)return true;
  try{localStorage.setItem(toolsKey+key,JSON.stringify(value));return true}catch{return false}
 }
 const stars=new Set(readPref('stars',[]));
@@ -32,7 +36,7 @@ function currentState(){
 }
 const hiddenFields=new Set(readPref('fields',[]));
 function restoreState(){
- let state=readPref('view',{}),shared=location.hash.startsWith('#view=');
+ let state=readPref('view',{}),shared=!privateMode&&location.hash.startsWith('#view=');
  if(shared){
   try{state=JSON.parse(decodeURIComponent(location.hash.slice(6)))}catch{state={}}
   window.history.replaceState(null,'',location.pathname+location.search);
@@ -239,7 +243,7 @@ function showFields(){
 }
 function bindExtras(){
  window.addEventListener('hashchange',()=>{
-  if(location.hash.startsWith('#view=')){
+  if(!privateMode&&location.hash.startsWith('#view=')){
    $('quick').close(); restoreState();render();window.scrollTo(0,0)
   }
  });

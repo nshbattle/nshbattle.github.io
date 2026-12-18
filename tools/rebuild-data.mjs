@@ -43,8 +43,9 @@ function buildData(entries,root,category){
 }
 
 function walk(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(dir,e.name)):[path.join(dir,e.name)]);}
+if(fs.existsSync('data/practice/matches'))throw Error('个人约战禁止写入公开仓库');
 const files={},seenFiles=new Set();
-for(const [category,root] of [['guild','data'],['practice','data/practice'],['official','data/official']]){
+for(const [category,root] of [['guild','data'],['official','data/official']]){
  const dir=root+'/matches';
  const entries=(fs.existsSync(dir)?walk(dir):[]).filter(p=>p.endsWith('.json')).map(p=>({path:p.split(path.sep).join('/'),report:JSON.parse(fs.readFileSync(p,'utf8'))}));
  const index=root+'/index.json';

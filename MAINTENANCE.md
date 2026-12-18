@@ -187,3 +187,5 @@ GitHub Actions 的 Private battles 仅允许正式仓库 main，首次由管理�
 2026-12-18 细分私密后台部署校验失败原因，仅输出校验阶段与状态码。
 
 Private health check 可独立复查域名绑定、TLS、静态资源、未授权拒绝和管理员列表，无需重发 Worker。首次管理员列表请求会按原设计初始化空表。不上传战报，不记录响应正文。
+
+私密页静态资源改用 Worker 支持的 manual 模式，拒绝跟随重定向。

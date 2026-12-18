@@ -44,7 +44,7 @@ async function handle(request,env){
  if(request.method==='GET'){
   if(!['/','/assets/private.js','/assets/review.js','/assets/app-v2.js','/assets/style-v2.css'].includes(u.pathname))return reply({},404);
   const page=u.pathname==='/';
-  const r=await fetch(origin+(page?'/private.html':u.pathname)+u.search,{redirect:'error'});
+  const r=await fetch(origin+(page?'/private.html':u.pathname)+u.search,{redirect:'manual'});
   if(!r.ok)return reply({},502);
   const body=page?(await r.text()).replace('<html lang=', '<html data-remote lang='):r.body;
   return new Response(body,{headers:{...headers,'Content-Type':page?'text/html;charset=utf-8':u.pathname.endsWith('.css')?'text/css':'application/javascript'}})

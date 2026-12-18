@@ -172,18 +172,21 @@ function pushPanel(a,b){const push=p=>p.tower,at=a.players.reduce((x,p)=>x+push(
 function matchupPanel(a,b,ca,cb){let k=duelMetric,x=duelOrder(ca.by[duelJob]||[],k),y=duelOrder(cb.by[duelJob]||[],k),sx=stats(x)[k],sy=stats(y)[k];let val=(p,total)=>duelMode==='share'?(total?p[k]/total*100:0):p[k],max=Math.max(1,...x.map(p=>val(p,sx)),...y.map(p=>val(p,sy)));let half=(p,side,total)=>{if(!p)return `<div class="mirror-half ${side}"><b class="muted">—</b></div>`;let v=val(p,total);return `<div class="mirror-half ${side}" title="${E(p.name)} · 原值 ${duelValue(k,p[k])}"><i style="width:${v/max*100}%"></i><b>${E(p.name)}　${duelMode==='share'?v.toFixed(1)+'%':duelValue(k,p[k])}</b></div>`};return `<div class="duel-detail"><div class="duel-rank-title">${E(duelJob)} · ${E(duelName(k))} · ${x.length} vs ${y.length} 人</div><div class="mirror">${duelHead(a,b,'名次')}${Array.from({length:Math.max(x.length,y.length)},(_,i)=>`<div class="mirror-row"><span class="mirror-label">#${i+1}</span>${half(x[i],'left',sx)}${half(y[i],'right',sy)}</div>`).join('')}</div><div class="duel-info">按所选指标${k==='death'?'从少到多':'从高到低'}排列。两侧使用同一刻度；占比为个人数值 ÷ 所属帮会该职业该指标合计。人数不等时缺位显示 —。排名对位不代表实际战斗中一对一交手。</div></div>`}
 function jobSummary(a,b,ca,cb){
  const k=duelMetric;
- function side(rows,cls,name){
+ function side(rows,cls,name,other){
+  const avg=rs=>rs.length?stats(rs)[k]/rs.length:0;
+  const value=avg(rows),peak=Math.max(value,avg(other));
+  const display=large.has(k)?fmt(k,value):value.toLocaleString('zh-CN',{maximumFractionDigits:2});
   const sum=stats(rows)[k],first=duelOrder(rows,k)[0];
   const best=first && !(healer(first)?output.has(k):k==='heal');
-  return `<span class="job-side ${cls}"><strong>${E(name)}</strong><span>${rows.length}</span><span>${first?fmt(k,sum):'—'}</span><b>${first?fmt(k,sum/rows.length):'—'}</b><span>${best?E(first.name)+' <b>'+fmt(k,first[k])+'</b>':'—'}</span></span>`
+  return `<span class="job-side job-${cls}"><strong>${E(name)}</strong><span>${rows.length}</span><span>${first?fmt(k,sum):'—'}</span><b class="avg" style="--length:${peak?100*value/peak:0}%">${first?display:'—'}</b><span>${best?E(first.name)+' <b>'+fmt(k,first[k])+'</b>':'—'}</span></span>`
  }
- const head=(g,c)=>`<span class="job-side ${c}"><strong>${E(g.name)}</strong><span>人数</span><span>合计</span><b>人均</b><span>最佳玩家</span></span>`;
- return `<section class="panel duel-panel" id="duel"><h2>双方职业对比 · ${E(duelName(k))} <small>点职业行展开或收起对位</small></h2>
+ const head=(g,c)=>`<span class="job-side job-${c}"><strong>${E(g.name)}</strong><span>人数</span><span>合计</span><b>人均</b><span>最佳玩家</span></span>`;
+ return `<section class="panel duel-panel" id="duel"><h2>双方职业对比 · ${E(duelName(k))} <small>点击职业展开对位 · 短条比较双方同职业人均值</small></h2>
  <div class="duel-controls">${duelMetricButtons('duel-metric',k)}</div>
  <div class="mobile-key"><b class="duel-blue">上 · ${E(a.name)}</b><b class="duel-red">下 · ${E(b.name)}</b></div><div class="job-line job-head"><b>职业</b>${head(a,'blue')}${head(b,'red')}</div>
- ${duelJobs(ca,cb).map(j=>`<button class="job-line" data-duel-job="${E(j)}" aria-expanded="${duelJob===j}"><b>${duelJob===j?'▾':'▸'} ${E(j)}</b>${side(ca.by[j]||[],'blue',a.name)}${side(cb.by[j]||[],'red',b.name)}</button>
+ ${duelJobs(ca,cb).map(j=>`<button class="job-line" data-duel-job="${E(j)}" aria-expanded="${duelJob===j}"><b>${duelJob===j?'▾':'▸'} ${E(j)}</b>${side(ca.by[j]||[],'blue',a.name,cb.by[j]||[])}${side(cb.by[j]||[],'red',b.name,ca.by[j]||[])}</button>
  ${duelJob===j?`<div class="duel-controls"><b>${E(j)}对位</b>${['value','share'].map(m=>`<button data-duel-mode="${m}" class="${duelMode===m?'active':''}">${m==='share'?'占比 %':'总数值'}</button>`).join('')}<button data-action="peers" data-analysis="${E(j)}">查看职业分析 →</button></div>${matchupPanel(a,b,ca,cb)}`:''}`).join('')}
- <div class="foot">重伤取最低值，其余取最高值。并列时按玩家名显示一人。缺席或非本职指标不列最佳玩家。</div></section>`
+ <div class="foot">短条按每行较高人均值等比显示。最佳玩家取重伤最低值，其余取最高值。并列时按玩家名显示一人。缺席或非本职指标不列最佳玩家。</div></section>`
 }
 
 

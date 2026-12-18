@@ -156,7 +156,7 @@ function jobView(){
  const ctx=ctxs.get(g),mean=ctx.means[j];
  return `<div class="panel"><h3 class="${g===gs[0]?'duel-blue':'duel-red'}">${E(j)} · ${E(g.name)} <span>${ls.length} 人</span></h3>${table(orderedMetric(ls),ctx,{total:true,ranking:true,group:true,owner:g})}<div class="foot">全帮同职均值　${metrics.filter(([k])=>!(healer(ls[0])&&output.has(k))&&!(!healer(ls[0])&&k==='heal')).map(([k,n])=>n+' '+fmt(k,mean.sum[k]/mean.count)).join('　·　')}</div></div>`
  }).join('')).join('');
- $('view').innerHTML=controls+hint+metricBar()+'<div class="note">星号表示小队待确认，攻防数据与暂排一致时计入对应职责。职责可多选。均值按各帮全体同职业玩家计算。</div>'+ranks
+ $('view').innerHTML=controls+hint+'<div class="note">星号表示小队待确认，攻防数据与暂排一致时计入对应职责。职责可多选。均值按各帮全体同职业玩家计算。</div>'+ranks
 }
 function selectDuty(d){
  const same=db[mid].guilds.filter(g=>analysisScope==='both'||(g.name===gid)===(analysisScope==='own')).flatMap(g=>g.players.filter(p=>!jobFilter||role(p)===jobFilter).map(p=>({p,duty:teamDuty(p)})));
@@ -341,6 +341,10 @@ function bindExtras(){
    area.querySelectorAll('.score-plot').forEach((plot,i)=>plot.hidden=i!==+d.axis);
    return
   }
+  if(d.summaryOrder){
+   summaryDir=summaryKey===d.summaryOrder?-summaryDir:(d.summaryOrder==='death'?1:-1);
+   summaryKey=d.summaryOrder;return render()
+  }
   if(d.scoreSort!==undefined){scoreOrder=scoreOrder===-1?1:-1;return render()}
   if(d.full){box.close();openHistory(d.full);$('nav').scrollIntoView();return}
   if(d.person)return person(d.person);
@@ -423,7 +427,7 @@ function rating(m,g,p){
 function scoreText(r){
  return r.total===null?'—':r.total.toFixed(2)+(r.approx?' · 参考':'')
 }
-let scoreOrder=0;
+let scoreOrder=0,squadSorted=false,summaryKey='',summaryDir=-1;
 function scoreCell(g,p){
  const r=rating(db[mid],g,p);
  return `<td><button class="player-link rating-link" data-guild="${E(g.name)}" data-history-name="${E(p.name)}" title="查看评分依据">${scoreText(r)}</button></td>`

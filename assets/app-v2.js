@@ -274,9 +274,9 @@ function jobSummary(a,b,ca,cb){
   return {name:E(g.name),rows,color,first,value:first?.[k]??null}
  }
  const jobs=duelJobs(ca,cb).map(j=>[j,side(a,ca.by[j]||[],'azure'),side(b,cb.by[j]||[],'rose')]);
- const peak=Math.max(1,...jobs.map(([,x,y])=>Math.max(x.value,y.value)));
  function cell(t){
-  return t.value===null?'<span class="muted">未参战</span>':`<span class="${t.color}"><b>${show(t.value)}</b><i style="--fill:${100*t.value/peak}%"></i></span>`
+  const ties=t.rows.filter(p=>p[k]===t.value).length;
+  return `<span class="duelEntry ${t.color}"><span>${t.name}</span><span>${t.first?E(t.first.name):'未参战'}${ties>1?`<small>等${ties}人</small>`:''}</span><b>${t.first?show(t.value)+unit:'—'}</b></span>`
  }
  function gap(x,y){
   if(x.value===null||y.value===null)return '—';
@@ -290,9 +290,9 @@ function jobSummary(a,b,ca,cb){
  }
  return `<section class="panel duel-panel" id="duel"><h2>双方职业对比 · ${metric} · ${low?'最少':'最高'}（${unit}） <small>点职业查看总量和双方个人排名</small></h2>
  <div class="duel-controls">${duelMetricButtons('duel-metric',k)}</div>
- <div class="pairGrid pairLabels"><b>职业</b><b class="azure">${E(a.name)}</b><b class="rose">${E(b.name)}</b><b>双方差距</b></div>
- ${jobs.map(([j,x,y])=>`<button class="pairGrid" data-duel-job="${E(j)}" aria-expanded="${duelJob===j}"><b>${classEmblem(j)}${E(j)}</b>${cell(x)}${cell(y)}<span>${gap(x,y)}</span></button>
- ${duelJob===j?`<div class="pairRecap">${recap(x)}${recap(y)}</div><div class="duel-controls"><b>${E(j)}对位</b>${['value','share'].map(m=>`<button data-duel-mode="${m}" class="${duelMode===m?'active':''}">${m==='share'?'占比 %':'总数值'}</button>`).join('')}<button data-action="peers" data-analysis="${E(j)}">查看职业分析 →</button></div>${matchupPanel(a,b,ca,cb)}`:''}`).join('')}
+ <div class="duelCards">
+ ${jobs.map(([j,x,y])=>`<button class="duelCard" data-duel-job="${E(j)}" aria-expanded="${duelJob===j}"><span class="duelCap">${classEmblem(j)}<b>${E(j)}</b><span>${gap(x,y)}</span></span>${cell(x)}${cell(y)}</button>
+ ${duelJob===j?`<div class="duelOpen"><div class="pairRecap">${recap(x)}${recap(y)}</div><div class="duel-controls"><b>${E(j)}对位</b>${['value','share'].map(m=>`<button data-duel-mode="${m}" class="${duelMode===m?'active':''}">${m==='share'?'占比 %':'总数值'}</button>`).join('')}<button data-action="peers" data-analysis="${E(j)}">查看职业分析 →</button></div>${matchupPanel(a,b,ca,cb)}</div>`:''}`).join('')}</div>
  <div class="foot">各帮同职业取个人${low?'最低值':'最高值'}。并列可展开查看全部玩家。</div></section>`
 
 }

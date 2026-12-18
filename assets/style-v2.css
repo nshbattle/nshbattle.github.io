@@ -386,22 +386,22 @@ button.job-line .job-side{min-height:32px}
 #scoreBoard h3.duel-red{color:#c24048}
 @media(max-width:540px){#scoreBoard .duel-split{grid-template-columns:1fr}.record-picker label{font-size:12px}}
 
-/* 同职业人均对比 */
-#duel .pairGrid{display:grid;grid-template-columns:1fr 1.45fr 1.45fr 1.25fr;align-items:center;width:100%;gap:3%;padding:11px 3%;border:0;border-bottom:1px solid #edf0f6;border-radius:0;background:white;color:#34435b;font-size:14px;text-align:center;white-space:normal;font-variant-numeric:tabular-nums}
-#duel .pairLabels{background:#f6f8fc;font-size:13px}
-#duel .azure{color:#315db5;--ink:#7397e4;--wash:#edf3ff}
-#duel .rose{color:#b74250;--ink:#e8898d;--wash:#fff1f2}
-.pairGrid>b:first-child{display:flex;align-items:center;gap:9px;text-align:left}
-button.pairGrid>b:after{content:'›';color:#8595b0;font-size:18px}
-button.pairGrid[aria-expanded=true]>b:after{transform:rotate(90deg)}
-.pairGrid span>i{display:block;margin:5px auto 0;width:90%;height:4px;border-radius:4px;background:linear-gradient(to right,var(--ink) var(--fill),#edf0f6 var(--fill))}
-.pairGrid span>span{display:inline-block;padding:4px 9px;background:var(--wash);border-radius:7px;font-weight:600;font-size:13px}
-#duel button.pairGrid:is(:hover,[aria-expanded=true]),.pairRecap{background:#f5f8ff}
+/* 同职业个人最佳 */
+.duelCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));grid-auto-flow:row dense;gap:10px;padding:12px;background:#f6f8fc}
+#duel .duelCard{display:grid;align-content:start;gap:5px;border:1px solid #dfe5ef;border-radius:10px;background:white;padding:9px 12px;white-space:normal;text-align:left;font-size:13px;line-height:1.45;color:#20304a;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#duel .duelCard:is(:hover,[aria-expanded=true]){border-color:#6481c6;box-shadow:0 2px 6px #253e7714}
+#duel .azure{color:#305ab1;--wash:#edf3ff}
+#duel .rose{color:#b73c4b;--wash:#fff0f1}
+.duelCap,.duelEntry{display:flex;align-items:center;gap:7px}
+.duelCap{font-size:14px;margin-bottom:2px}
+.duelCap>span{margin-left:auto;font-size:12px;color:#64748b}
+.duelCap>span>span,.duelEntry>span:first-child{background:var(--wash);padding:2px 6px;border-radius:5px;font-size:12px;font-weight:600}
+.duelCap:after{content:'⌄';color:#7283a2}
+[aria-expanded=true]>.duelCap:after{transform:rotate(180deg)}
+.duelEntry>span:first-child{max-width:34%}
+.duelEntry>span:nth-child(2){color:#25354b}
+.duelEntry small{color:#738097;margin-left:3px}
+.duelEntry b{margin-left:auto;white-space:nowrap;font-size:14px}
+.duelOpen{grid-column:1/-1;min-width:0;background:white;border:1px solid #dce5f7;border-radius:9px;overflow:hidden}
 .pairRecap{display:flex;flex-wrap:wrap;justify-content:space-around;padding:12px;gap:10px;font-size:13px}
-@media(max-width:650px){
-#duel .pairGrid{grid-template-columns:1.12fr 1fr 1fr 1.25fr;gap:1%;padding:9px 6px;font-size:12px;overflow-wrap:anywhere}
-.pairGrid>b:first-child{gap:2px}
-.pairGrid .class-emblem{width:19px;height:19px}
-.pairGrid span>span{padding:4px;font-size:11px}
-.pairRecap{display:grid;justify-content:start;font-size:12px}
-}
+@media(max-width:650px){.duelCards{padding:7px;gap:6px}.pairRecap{display:grid;justify-content:start}}

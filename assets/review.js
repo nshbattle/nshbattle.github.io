@@ -383,13 +383,13 @@ function reportNav(teams){
  }).join('')
 }
 const scoreRules={
- '进攻拆塔':{tower:60,break:15,damage:5,kill:3,assist:7,death:10},
- '进攻保镖':{tower:35,break:5,damage:25,armor:5,kill:10,assist:10,death:10},
- '防守输出':{damage:40,armor:10,kill:25,assist:15,death:10},
+ '进攻拆塔':{tower:60,break:20,kill:5,assist:5,death:10},
+ '进攻保镖':{tower:50,break:20,kill:10,assist:10,death:10},
+ '防守输出':{damage:45,armor:5,kill:30,assist:10,death:10},
  '进攻治疗':{heal:45,revive:25,assist:10,death:20},
  '防守治疗':{heal:50,revive:20,assist:15,death:15},
- '进攻铁衣':{taken:30,tower:30,damage:5,assist:15,death:20},
- '防守前排':{taken:30,damage:25,kill:10,assist:15,death:20}
+ '进攻铁衣':{tower:40,break:20,taken:20,kill:5,death:15},
+ '防守前排':{damage:35,kill:20,taken:25,assist:5,death:15}
 };
 function scoreRole(p){
  const side=sideOf(p);
@@ -419,7 +419,7 @@ function rating(m,g,p){
  }
  const keys=Object.keys(weights).filter(k=>k==='death'||sums[k]>0);
  const denom=keys.reduce((s,k)=>s+weights[k],0);
- if(denom<=weights.death||!p.damage&&!p.tower&&!p.heal&&!p.assist&&!p.kill&&!p.revive)return result;
+ if(denom<=weights.death||!keys.some(k=>k!=='death'&&p[k]>0))return result;
  for(const k of keys){
   const mean=sums[k]/pool.length,weight=100*weights[k]/denom;
   const raw=k==='death'?70-5*(p[k]-mean):70*Math.pow(p[k]/mean,.65);
@@ -443,8 +443,8 @@ function scoreDetail(m,g,p){
  const base=r.total===null?(d?(r.pool.length<2?'同职业同职责仅 1 人':'有效数据不足'):'无法确定攻防职责'):`${r.basis}同职业同职责 · ${r.pool.length} 人（含本人）${r.approx?' · 含推断或暂配':''}`;
  const kda=(p.kill+p.assist)/Math.max(1,p.death);
  const summary=`<div class="score-head"><div><small>${d||'职责待确认'} · 试算评分</small><strong>${scoreText(r)}</strong><small>${base}</small></div><div><small>击杀 / 助攻 / 重伤</small><b>${p.kill} / ${p.assist} / ${p.death}</b><small>KDA ${kda.toFixed(2)} · 分母最低为 1</small></div></div>`;
- const details=r.total===null?'':`<details class="score-formula"><summary>评分明细与公式</summary><p>同组均值为 70 分。单项分 = 70 ×（个人值 ÷ 均值）<sup>0.65</sup>，生存分 = 70 − 5 ×（个人重伤 − 平均重伤）。单项限 0～100 分，乘权重后相加。承伤仅前排计正分。全组无卸甲时权重归入相应伤害，其余全零正向项不计，剩余权重按比例分配。</p>${grid(['指标','本场','参照均值','权重','得分'],r.parts.map(({k,mean,weight,points})=>[k==='death'?'生存（重伤）':labelOf(k),duelValue(k,p[k]),duelValue(k,mean),+weight.toFixed(2)+'%','+'+points.toFixed(2)]))}<p>本场同职业同职责优先取本帮，不足 4 人再找双方。样本少于 4 人或含推断、暂配时标为参考。分项显示有舍入，KDA 不重复计分。</p></details>`;
- const axes=healer(p)?['heal','revive','assist','taken','death']:['tower','damage','kill','assist','death'];
+ const details=r.total===null?'':`<details class="score-formula"><summary>评分明细与公式</summary><p>${healer(p)?'治疗按支援与生存评分。':d.startsWith('进攻')?'进攻侧重建筑伤害和破塔卸甲，人伤与人伤卸甲不计分。':'防守侧重人伤和击杀，建筑伤害与破塔卸甲不计分。'}同组均值为 70 分。单项分 = 70 ×（个人值 ÷ 均值）<sup>0.65</sup>，生存分 = 70 − 5 ×（个人重伤 − 平均重伤）。单项限 0～100 分，乘权重后相加。承伤仅前排计正分。全组无卸甲时权重归入相应伤害，其余全零正向项不计，剩余权重按比例分配。</p>${grid(['指标','本场','参照均值','权重','得分'],r.parts.map(({k,mean,weight,points})=>[k==='death'?'生存（重伤）':labelOf(k),duelValue(k,p[k]),duelValue(k,mean),+weight.toFixed(2)+'%','+'+points.toFixed(2)]))}<p>本场同职业同职责优先取本帮，不足 4 人再找双方。样本少于 4 人或含推断、暂配时标为参考。分项显示有舍入，KDA 不重复计分。</p></details>`;
+ const axes=d&&!healer(p)?(d==='防守输出'?['damage','kill','armor','assist','death']:Object.keys(scoreRules[d])):healer(p)?['heal','revive','assist','taken','death']:['tower','damage','kill','assist','death'];
  const sets=[['同职责',r.pool],['同职业',g.players.filter(x=>role(x)===role(p))],['全帮',g.players]].filter(([n,ls])=>ls.length>1&&(n!=='同职责'||d));
  function chart([name,ls],i){
   const sums=stats(ls),avg=k=>sums[k]/ls.length;

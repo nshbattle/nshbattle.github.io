@@ -271,7 +271,7 @@ function jobSummary(a,b,ca,cb){
  const show=v=>large.has(k)?fmt(k,v):v.toLocaleString('zh-CN',{maximumFractionDigits:2});
  function side(g,rows,color){
   const first=duelOrder(rows,k)[0];
-  return {name:E(g.name),rows,color,first,value:first?.[k]??null}
+  return {name:E(g.name),rows,color,first,value:first?.[k]??null,total:stats(rows)[k]}
  }
  const jobs=duelJobs(ca,cb).map(j=>[j,side(a,ca.by[j]||[],'azure'),side(b,cb.by[j]||[],'rose')]);
  function cell(t){
@@ -279,16 +279,16 @@ function jobSummary(a,b,ca,cb){
   return `<span class="duelEntry ${t.color}"><span>${t.name}</span><span>${t.first?E(t.first.name):'未参战'}${ties>1?`<small>等${ties}人</small>`:''}</span><b>${t.first?show(t.value)+unit:'—'}</b></span>`
  }
  function gap(x,y){
-  if(x.value===null||y.value===null)return '—';
-  const d=Math.abs(x.value-y.value),who=(low?x.value<y.value:x.value>y.value)?x:y;
-  if(!d)return '持平';
-  return `<span class="${who.color}">${who.name} ${low?'少':'多'} ${Number(show(d))===0?(large.has(k)?'&lt;0.1':'&lt;0.01'):show(d)}${unit}</span>`
+  if(!x.rows.length||!y.rows.length)return '—';
+  const d=Math.abs(x.total-y.total),who=(low?x.total<y.total:x.total>y.total)?x:y;
+  if(!d)return '合计持平';
+  return `<span class="${who.color}">${who.name} 合计${low?'少':'多'} ${Number(show(d))===0?(large.has(k)?'&lt;0.1':'&lt;0.01'):show(d)}${unit}</span>`
  }
  function recap(t){
   const {first}=t;
-  return `<div><b class="${t.color}">${t.name} · ${t.rows.length}人</b>　${first?metric+'合计 '+fmt(k,stats(t.rows)[k])+unit:'未参战'}${first?'　'+(k==='death'?'重伤最少':'最高')+' '+E(first.name)+' '+fmt(k,first[k])+unit:''}</div>`
+  return `<div><b class="${t.color}">${t.name} · ${t.rows.length}人</b>　${first?metric+'合计 '+fmt(k,t.total)+unit:'未参战'}${first?'　'+(k==='death'?'重伤最少':'最高')+' '+E(first.name)+' '+fmt(k,first[k])+unit:''}</div>`
  }
- return `<section class="panel duel-panel" id="duel"><h2>双方职业对比 · ${metric} · ${low?'最少':'最高'}（${unit}） <small>点职业查看总量和双方个人排名</small></h2>
+ return `<section class="panel duel-panel" id="duel"><h2>双方职业对比 · ${metric} · 个人${low?'最少':'最高'}（${unit}） <small>右上角比较同职业全员合计，点卡片看明细</small></h2>
  <div class="duel-controls">${duelMetricButtons('duel-metric',k)}</div>
  <div class="duelCards">
  ${jobs.map(([j,x,y])=>`<button class="duelCard" data-duel-job="${E(j)}" aria-expanded="${duelJob===j}"><span class="duelCap">${classEmblem(j)}<b>${E(j)}</b><span>${gap(x,y)}</span></span>${cell(x)}${cell(y)}</button>

@@ -37,15 +37,21 @@ await api(script,'PUT',data);
 await api(script+'/subdomain','POST',{enabled:true,previews_enabled:false});
 const origin='https://'+name+'.'+sub+'.workers.dev';
 console.log('Worker: '+origin);
-for(let i=0;i<8;i++){
+let status='pending';
+for(let i=0;i<10;i++){
  await new Promise(r=>setTimeout(r,4000));
  try{
- const page=await fetch(origin,{redirect:'error'});
+ const page=await fetch(origin,{redirect:'error',signal:AbortSignal.timeout(8000)});
+ status='entry '+page.status;
  if(!page.ok||!(await page.text()).includes('<html data-remote'))continue;
  const probe=async password=>fetch(origin+'/api',{method:'POST',redirect:'error',headers:{Origin:origin,Authorization:'Bearer '+password,'Content-Type':'application/json'},body:'{"op":"list"}'});
- if((await probe('unauthorized')).status!==403)continue;
+ const denied=await probe('unauthorized');
+ status='unauthorized '+denied.status;
+ if(denied.status!==403)continue;
  const r=await probe(key);
+ status='admin '+r.status;
  if(r.ok&&Array.isArray((await r.json()).reports)){console.log('Login and access checks passed');process.exit(0)}
- }catch{}
+ }catch(e){status='network '+String(e.cause?.code||e.name).replace(/[^A-Za-z0-9_]/g,'').slice(0,32)}
+ finally{if(i===0||i===9)console.log('Verification:',status)}
 }
 throw Error('Worker published, verification incomplete. Check Cloudflare.');

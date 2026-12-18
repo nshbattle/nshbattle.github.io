@@ -178,3 +178,6 @@ index.html 只提供入口，assets/app-v2.js 负责呈现和计算，assets/sty
 private.html 是无数据的本机查看工具，直接在浏览器中读取 1–2 份 UTF-8 游戏 CSV，不上传、不持久化，未提供分队时不展示分队。浏览器关闭后需重选。私密查看不使用公开索引、本地偏好或旧分享参数。
 
 线上后台待配置和实测。tools/private-worker.mjs 是单文件 Cloudflare Worker，需独立 D1 绑定 DB、随机高熵 Secret ADMIN_KEY（至少 32 字符），禁用请求正文和授权头日志，不启用缓存。通过 Worker 根地址登录，首次验证成功自动建表。静态资源仅从正式站固定路径读取，部署前检查仓库变更。两处 parseBattle 和 battleSignature 需保持一致。仅保存校验后的结构化数据，原 CSV 另行私密备份。导入前确认两帮及场次，按文件名和内容去重。管理员可选择最多 50 场查看、1–2 场授权。链接凭据只存摘要，持有者可转发，授权期限 1/7/30 天或长期。撤销阻止后续读取，不能收回已加载数据。链接包含当场所有参战 ID。授权、到期、撤销和越权均须上线复验，验证前勿录入真实个人战报。回滚代码不得恢复公开个人数据。
+
+### 私密后台自动部署准备
+GitHub Actions 的 Private battles 仅允许正式仓库 main，首次由管理员手动运行，之后仅后台脚本变动触发。三个 Actions secrets 为 CLOUDFLARE_ACCOUNT_ID、CLOUDFLARE_API_TOKEN 和独立随机 ADMIN_KEY（32–128 位英文大小写、数字、下划线、短横线）。仅限专用账户 Workers Scripts Edit 与 D1 Edit，须先设置 workers.dev 子域名。Worker 与数据库名均为 nshbattle-private，请使用空白专用账号。不要把令牌或战报写入代码、日志和聊天。更新密钥后手动运行。上线前用非私密数据复测授权与撤销。

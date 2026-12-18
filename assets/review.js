@@ -105,7 +105,7 @@ function recap(a,b){
  });
  return `<div class="recap"><strong>本场摘要</strong><b>${E(a.name)}</b> 相比 <b>${E(b.name)}</b>，${lines.join('，')}。${button('peers','同职业多人对比')}</div>`
 }
-let peerDuty='';
+const peerDuties=new Set();
 function teamDuty(p){
  if(!Number.isInteger(p.squad)||!squadNames[p.squad])return '未分队';
  if(p.note)return '暂配';
@@ -114,33 +114,53 @@ function teamDuty(p){
  if(/塔前队|塔后队/.test(team))return '进攻拆塔';
  return team.startsWith('防守')?'防守打人':'未分队'
 }
-function peers(autoPick=false){
+function peers(action=null){
  const all=db[mid].guilds.flatMap(g=>g.players.map(p=>({p,g,id:JSON.stringify([g.name,p.name]),duty:teamDuty(p)})));
  const jobs=[...new Set(all.map(x=>role(x.p)))].sort((a,b)=>a.localeCompare(b,'zh'));
  if(peerMatch!==mid||!jobs.includes(peerJob)){
   peerMatch=mid;peerJob=jobs.find(j=>j===(jobFilter||versusRoleFilter||rankFilters['职业']))||jobs[0];
-  peerSet.clear();peerSide='';peerDuty=''
+  peerSet.clear();peerSide='';peerDuties.clear()
  }
  const same=all.filter(x=>role(x.p)===peerJob);
+ if(action==='position'){
+  const matches=same.filter(x=>!peerSide||sideOf(x.p)===peerSide);
+  peerSet=new Set(matches.map(x=>x.id));
+  if(peerSide)for(const x of matches)peerDuties.add(x.duty)
+ }
+ if(action?.duty!==undefined){
+  const d=action.duty;
+  if(!d){
+   peerDuties.clear();
+   peerSet=new Set(same.filter(x=>!peerSide||sideOf(x.p)===peerSide).map(x=>x.id))
+  }else{
+   if(peerSide&&!same.some(x=>x.duty===d&&sideOf(x.p)===peerSide))peerSide='';
+   if(!peerDuties.size)peerSet.clear();
+   const remove=peerDuties.has(d);
+   if(remove)peerDuties.delete(d);else peerDuties.add(d);
+   for(const x of same)if(x.duty===d&&(!peerSide||sideOf(x.p)===peerSide)){
+    if(remove)peerSet.delete(x.id);else peerSet.add(x.id)
+   }
+   if(!peerDuties.size)peerSide=''
+  }
+ }
  const pool=same.filter(x=>!peerSide||sideOf(x.p)===peerSide);
  const duties=['进攻拆塔','进攻保镖','防守打人','暂配','未分队'];
  const chips=['',...duties].map(d=>{
-  const count=d?pool.filter(x=>x.duty===d).length:pool.length;
-  return count?`<button data-duty="${d}" aria-pressed="${peerDuty===d}">${d||'全部'} <span>${count}</span></button>`:''
+  const count=d?(pool.filter(x=>x.duty===d).length||same.filter(x=>x.duty===d).length):pool.length;
+  return count?`<button data-duty="${d}" aria-pressed="${d?peerDuties.has(d):!peerDuties.size&&pool.every(x=>peerSet.has(x.id))}">${d||'全部'} <span>${count}</span></button>`:''
  }).join('');
- const entries=pool.filter(x=>!peerDuty||x.duty===peerDuty);
- if(autoPick&&duties.slice(0,3).includes(peerDuty))peerSet=new Set(entries.map(x=>x.id));
+ const entries=pool.filter(x=>!peerDuties.size||peerDuties.has(x.duty));
  const picked=entries.filter(x=>peerSet.has(x.id)),guilds=[...new Set(picked.map(x=>x.g))];
  const tools=`<div class="tools"><label>职业 ${choose('peerJob',jobs.map(j=>[j,j]),peerJob)}</label><label>位置 ${choose('peerSide',pickOptions(same.map(x=>sideOf(x.p)),'全部位置'),peerSide)}</label><span class="small">已选 ${picked.length} 人</span>${picked.length?button('clearPeers','清空选择'):''}</div>
- <div class="tools duty-bar"><b>小队职责</b>${chips}</div>
- <p class="small">按小队任务分组，塔前、塔后归入拆塔。暂配和未分队单列。红绿评价与均值仍按本场各帮全体同职业玩家计算，奶鸿与输出鸿音分开。</p>`;
+ <div class="tools duty-bar"><b>职责可多选</b>${chips}</div>
+ <p class="small">点职责整组选中，再点取消。跨位置多选会切回全部位置。评价仍按全帮同职业均值计算。</p>`;
  const names=db[mid].guilds.map(g=>{
   const rows=entries.filter(x=>x.g===g);
   if(!rows.length)return '';
-  return `<div class="tools peer-names"><b>${E(g.name)}</b>${rows.map(({p,id,duty})=>`<button data-peer="${E(id)}" aria-pressed="${peerSet.has(id)}" title="${E(squadNames[p.squad]||'未分队')}">${E(p.name)}<small>${peerDuty&&squadNames[p.squad]?E(squadNames[p.squad].split(' / ')[0]):duty}</small></button>`).join('')}</div>`
+  return `<div class="tools peer-names"><b>${E(g.name)}</b>${rows.map(({p,id,duty})=>`<button data-peer="${E(id)}" aria-pressed="${peerSet.has(id)}" title="${E(squadNames[p.squad]||'未分队')}">${E(p.name)}<small>${peerDuties.size&&duty!=='暂配'&&squadNames[p.squad]?E(squadNames[p.squad].split(' / ')[0]):duty}</small></button>`).join('')}</div>`
  }).join('');
  const contexts=guilds.map(g=>context(g.players));
- popup('同职业多人对比 · 同职责筛选',tools+names+(picked.length?grid(['指标',...picked.map(x=>E(x.p.name+' · '+x.g.name)),...guilds.map(g=>E(g.name)+'同职均值')],metrics.map(([k,n])=>[n,...picked.map(({p,g})=>`<b class="${color(p,k,contexts[guilds.indexOf(g)])}">${duelValue(k,p[k])}</b>`),...contexts.map(c=>duelValue(k,c.means[peerJob].sum[k]/c.means[peerJob].count))])):'<p>点选玩家进行对比，选择拆塔、保镖或防守可直接对比该组。</p>'))
+ popup('同职业多人对比 · 同职责筛选',tools+names+(picked.length?grid(['指标',...picked.map(x=>E(x.p.name+' · '+x.g.name)),...guilds.map(g=>E(g.name)+'同职均值')],metrics.map(([k,n])=>[n,...picked.map(({p,g})=>`<b class="${color(p,k,contexts[guilds.indexOf(g)])}">${duelValue(k,p[k])}</b>`),...contexts.map(c=>duelValue(k,c.means[peerJob].sum[k]/c.means[peerJob].count))])):'<p>选择位置或职责即可对比，也可以单独点选玩家。</p>'))
 }
 
 function contribution(ps,small){
@@ -282,8 +302,8 @@ function bindExtras(){
    savePref('fields',[...hiddenFields]);applyFields();savePref('view',currentState());return
   }
   switch(el.id){
-   case 'peerJob':peerJob=v;peerDuty='';peerSide='';peerSet.clear();return peers();
-   case 'peerSide':peerSide=v;peerDuty='';peerSet.clear();return peers();
+   case 'peerJob':peerJob=v;peerDuties.clear();peerSide='';peerSet.clear();return peers();
+   case 'peerSide':peerSide=v;peerDuties.clear();return peers('position');
    case 'leagueKey':leagueKey=v;break;
    case 'archiveKey':archiveKey=v;break;
    case 'archiveOpponent':archiveOpponent=v;break;
@@ -307,8 +327,8 @@ function bindExtras(){
    if(!ok)alert('当前浏览器无法保存，关注仅本次有效。');
    return
   }
-  if(d.duty!==undefined){peerDuty=peerDuty===d.duty?'':d.duty;peerSet.clear();return peers(true)}
-  if(d.action==='clearPeers'){peerSet.clear();return peers()}
+  if(d.duty!==undefined)return peers({duty:d.duty})
+  if(d.action==='clearPeers'){peerSet.clear();peerDuties.clear();peerSide='';return peers()}
   if(d.peer){if(peerSet.has(d.peer))peerSet.delete(d.peer);else peerSet.add(d.peer);return peers()}
   if(d.multi){multi=d.multi;return render()}
   switch(d.action){

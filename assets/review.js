@@ -285,6 +285,7 @@ function applyFields(){
  for(const el of document.querySelectorAll('#view [data-history-name].player-link'))el.classList.toggle('starred',stars.has(el.dataset.historyName));
 }
 function afterView(){
+ updateGuide();
  savePref('view',currentState());
  $('fieldBtn').hidden=!([0,1,2,3,5].includes(tab));
  $('starBtn').textContent='★ 关注'+(stars.size?' '+stars.size:'');
@@ -296,6 +297,7 @@ function showFields(){
  popup('玩家表格显示字段',`<p class="small">默认全部显示。仅调整页面展示，原始数据与 CSV 保持完整。</p><div class="tools">${metrics.map(([k,n])=>`<label><input type="checkbox" data-field="${k}" ${hiddenFields.has(k)?'':'checked'}>${n}</label>`).join('')}</div>${button('resetFields','恢复全部字段')}`)
 }
 function bindExtras(){
+ setupGuide();
  window.addEventListener('hashchange',()=>{
   if(!privateMode&&location.hash.startsWith('#view=')){
    $('quick').close(); restoreState();render();window.scrollTo(0,0)
@@ -354,3 +356,48 @@ function bindExtras(){
  })
 }
 
+
+// Each shortcut opens an existing report view; no extra data requests on first visit.
+function setupGuide(){
+ const guide=$('reportGuide');
+ if(!guide||guide.dataset?.ready||!guide.dataset)return;
+ guide.dataset.ready='1';
+ guide.open=!readPref('guideClosed',false)&&!location.hash.startsWith('#view=');
+ guide.addEventListener('toggle',()=>savePref('guideClosed',!guide.open));
+ guide.onclick=async e=>{
+  const btn=e.target.closest('[data-guide]');
+  if(!btn)return;
+  const dest=btn.dataset.guide;
+  guide.open=false;
+  if(dest==='search'){
+   const input=$('globalPlayer');
+   input.focus({preventScroll:true});input.select();input.scrollIntoView({block:'center'});return
+  }
+  if(dest==='close')return;
+  tab=Number(dest);
+  if(tab===0){resetRankFilters();search=''}
+  if(tab===1){jobFilter='';analysisScope='both';resetPeers()}
+  if(tab===4)multi='pair';
+  if(tab===5){versusRoleFilter='';versusGuildFilter=''}
+  await render();
+  const nav=$('nav');
+  nav.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'center'});
+  nav.scrollIntoView({block:'start'})
+ }
+}
+function updateGuide(){
+ const guide=$('reportGuide');
+ if(!guide?.dataset)return;
+ guide.hidden=false;
+ const teams=hasTeams(),pair=db[mid].guilds.length>1;
+ const links=[
+ ['search','查我的战绩','输入名字中的一个字，选中自己'],
+ ['0','看帮内排名','点表头按人伤、拆塔或治疗排序'],
+ ['1','比同职业玩家','选职业，再多选拆塔、保镖或防守'],
+ ...(teams?[['3','看我的小队','按队查看成员和小计'],['2','看攻防战团','点战团名称查看成员明细']]:[]),
+ ...(pair?[['5','看双方差距','用目录直达推塔、职业和个人排行']]:[]),
+ ...(compareChoices().length?[['4','对比两场表现','选一场作基准，查看同名玩家变化']]:[])
+ ];
+ $('guideLinks').innerHTML=links.map(([id,title,hint])=>`<button type="button" data-guide="${id}"><b>${title}</b><span>${hint}</span></button>`).join('');
+ $('guideContext').textContent=(privateMode?'先选场次和帮会。':'先在上方选帮会约战或正式联赛，再选场次和帮会。')+(!teams?'当前帮会没有分队资料。':'')
+}

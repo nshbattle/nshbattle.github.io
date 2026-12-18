@@ -318,3 +318,19 @@ button.job-line .job-side{min-height:32px}
 .analysis-tools button[aria-pressed=true]{background:#405897;color:white;border-color:#405897}
 .job-picker ~ .metricbar{position:static}
 .job-line:focus-visible{outline:2px solid #425ea3;outline-offset:-2px}
+#reportGuide{margin:0 0 12px;border:1px solid #d9e2f3;border-radius:10px;background:#f8faff;color:#273d68}
+#reportGuide summary{display:flex;align-items:center;gap:9px;cursor:pointer;padding:10px 14px;font-size:14px;font-weight:700;list-style:none}
+#reportGuide summary::-webkit-details-marker{display:none}
+#reportGuide summary span,#reportGuide p,.guide-tip{font-size:12px;color:#586880;font-weight:400}
+#reportGuide summary:after{content:"展开 ﹀";margin-left:auto;font-size:12px}
+#reportGuide[open] summary:after{content:"收起 ︿"}
+#reportGuide p{margin:0 14px 10px}
+#guideLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;padding:0 12px}
+#guideLinks button{background:white;border:1px solid #dbe3ef;border-radius:8px;padding:11px;text-align:left;white-space:normal;line-height:1.5;color:#30446a}
+#guideLinks button:first-child,#guideLinks button:hover{background:#eaf0ff;border-color:#a5b9e4}
+#guideLinks b{display:block;font-size:14px}
+#guideLinks b:after{content:"→";float:right;color:#526fab}
+#guideLinks span{display:block;color:#586880;font-size:12px;margin-top:4px}
+.guide-tip{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px}
+.guide-tip button{color:#385798;border:0;background:none;white-space:nowrap}
+@media(max-width:720px){#guideLinks{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:0 8px}#guideLinks button{padding:8px}#guideLinks button:first-child:last-of-type,#guideLinks button:first-child:nth-last-child(odd){grid-column:1/-1}#reportGuide summary{padding:10px;gap:6px}#reportGuide summary span{font-size:11px}.guide-tip{padding:8px}}

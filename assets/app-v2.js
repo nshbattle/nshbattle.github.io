@@ -44,7 +44,7 @@ function hasTeams(){return selected().some(p=>p.squad>=0)}
 function orderedMetric(ps){return [...ps].sort((a,b)=>dir*(a[sortKey]-b[sortKey])||a.name.localeCompare(b.name,'zh'))}
 function activeMetric(k){return k===sortKey?'metric-selected':''}
 function options(a,v){return a.map(([x,y])=>`<option value="${E(x)}" ${String(x)===String(v)?'selected':''}>${E(y)}</option>`).join('')}
-function refreshSelectors(){$('match').innerHTML=fixtureOptions(fixtures.map((m,i)=>[i,m.label+(db[i].winner?' · '+db[i].winner+'胜':'')]),mid);if(!getGuild())gid=db[mid].guilds[0].name;$('guild').innerHTML=options(db[mid].guilds.map(g=>[g.name,g.name]),gid)}
+function refreshSelectors(){$('match').innerHTML=fixtureOptions(fixtures.map((m,i)=>[i,m.label]),mid);if(!getGuild())gid=db[mid].guilds[0].name;$('guild').innerHTML=options(db[mid].guilds.map(g=>[g.name,g.name]),gid)}
 
 async function loadMatch(i){let m=db[i];if(!m)throw Error('场次不存在');if(m.guilds.every(g=>Array.isArray(g.players)))return m;if(!matchPending.has(i)){const p=fetchJSON(m.path).then(r=>{if(r.file!==m.file||r.guilds.length!==m.guilds.length||r.guilds.some(g=>!m.guilds.some(x=>x.name===g.name&&x.count===g.count)||g.players.length!==g.count))throw Error('场次校验失败');db[i]={...m,...r};return db[i]}).finally(()=>matchPending.delete(i));matchPending.set(i,p)}return matchPending.get(i)}
 function matchLoaded(i){return !!db[i]?.guilds.every(g=>Array.isArray(g.players))}
@@ -52,12 +52,15 @@ function matchLoaded(i){return !!db[i]?.guilds.every(g=>Array.isArray(g.players)
 let fixtures=[],series=[];
 function groupMatches(matches){
  const buckets=new Map();
+ const official=arenaType==='official';
+ const button=document.querySelector?.('[data-action="league"]');
+ if(button)button.hidden=official;
  fixtures=[];series=[];
  matches.forEach((m,i)=>{
   const day=m.file.match(/^(\d{4})(\d{2})(\d{2})_/);
   const date=day?day.slice(1).join('-'):'日期待核';
   const names=m.guilds.map(g=>g.name);
-  const key=JSON.stringify([day?date:m.path,[...names].sort()]);
+  const key=official?i:JSON.stringify([day?date:m.path,[...names].sort()]);
   if(!buckets.has(key))buckets.set(key,[]);
   buckets.get(key).push({i,date,vs:names.join(' vs ')});
  });
@@ -68,25 +71,24 @@ function groupMatches(matches){
    const title=pair[0].date+' · '+group+pair[0].vs;
    series.push({title,ids});
    pair.forEach(({i,date,vs},k)=>{
-    fixtures[i]={label:date+' · '+group+'第'+(k+1)+'场 · '+vs,peer:ids[1-k]};
+    const clock=matches[i].file.match(/^\d{8}_([01]\d|2[0-3])([0-5]\d)(?:[0-5]\d)?_/);
+    const time=clock?' '+clock[1]+':'+clock[2]:'';
+    const round=!official&&list.length>1?' · 第'+(n+k+1)+'场':'';
+    fixtures[i]={label:date+time+round+' · '+vs,peer:ids[1-k]};
    });
   }
  }
  series.sort((a,b)=>b.ids[0]-a.ids[0]);
 }
 function fixtureOptions(choices,value){
- const allowed=new Map(choices);
- return series.map(({title,ids})=>{
-  const rows=ids.filter(i=>allowed.has(i)).map(i=>[i,allowed.get(i)]);
-  return rows.length?'<optgroup label="'+E(title)+'">'+options(rows,value)+'</optgroup>':'';
- }).join('');
+ return options([...choices].sort(([a],[b])=>b-a),value)
 }
 function compareChoices(){
  const rows=series.flatMap(s=>s.ids).filter(i=>i!==mid&&getGuild(db[i],gid)).map(i=>[i,fixtures[i].label]);
  const peer=fixtures[mid].peer;
  return rows.sort(([a],[b])=>Number(b===peer)-Number(a===peer));
 }
-async function render(){const token=++renderToken;try{if(!db.length)return;if(!matchLoaded(mid)){$('view').innerHTML='<div class="panel empty">正在读取本场战报…</div>';await loadMatch(mid)}if(token!==renderToken)return;if(!getGuild())gid=db[mid].guilds[0].name;if(tab===4&&multi==='archive'){await loadArchive(db.map((m,i)=>getGuild(m)?i:-1).filter(i=>i>=0),token)}else if(tab===4&&multi==='league'){const other=fixtures[mid].peer;if(other!==undefined)await loadMatch(other)}else if(tab===4){const choices=compareChoices();if(choices.length){if(!choices.some(([i])=>i===compareId))compareId=choices[0][0];if(!matchLoaded(compareId)){$('view').innerHTML='<div class="panel empty">正在读取对比场次…</div>';await loadMatch(compareId)}}}if(token!==renderToken)return;renderCore();afterView()}catch(err){if(token===renderToken)$('view').innerHTML='<div class="panel empty">战报加载失败：'+E(err.message)+' <button data-retry="view">重试</button></div>'}}
+async function render(){if(arenaType==="official"&&multi==="league")multi="pair";const token=++renderToken;try{if(!db.length)return;if(!matchLoaded(mid)){$('view').innerHTML='<div class="panel empty">正在读取本场战报…</div>';await loadMatch(mid)}if(token!==renderToken)return;if(!getGuild())gid=db[mid].guilds[0].name;if(tab===4&&multi==='archive'){await loadArchive(db.map((m,i)=>getGuild(m)?i:-1).filter(i=>i>=0),token)}else if(tab===4&&multi==='league'){const other=fixtures[mid].peer;if(other!==undefined)await loadMatch(other)}else if(tab===4){const choices=compareChoices();if(choices.length){if(!choices.some(([i])=>i===compareId))compareId=choices[0][0];if(!matchLoaded(compareId)){$('view').innerHTML='<div class="panel empty">正在读取对比场次…</div>';await loadMatch(compareId)}}}if(token!==renderToken)return;renderCore();afterView()}catch(err){if(token===renderToken)$('view').innerHTML='<div class="panel empty">战报加载失败：'+E(err.message)+' <button data-retry="view">重试</button></div>'}}
 function loadCatalog(){if(catalog)return Promise.resolve(catalog);if(!catalogPending)catalogPending=fetchJSON(arenaRoot+'/players/index.json').then(d=>{if(d.schema!==2||!Array.isArray(d.players)||d.players.some(x=>!x.path.startsWith(arenaRoot+"/players/")||x.path.includes("..")))throw Error('个人索引版本不一致');catalog=groupPlayers(d.players);return catalog}).finally(()=>catalogPending=null);return catalogPending}
 function groupPlayers(entries){
  const names=new Map();
@@ -157,18 +159,18 @@ function groupRows(ps){return [...groupNames,'待归队'].map(g=>[g,ps.filter(p=
 function teamScores(ls){
  const guild=getGuild(),values=ls.map(p=>rating(db[mid],guild,p).total).filter(Number.isFinite);
  const count=values.length,sum=values.reduce((a,b)=>a+b,0);
- return {total:count?sum:null,mean:count?sum/count:null,sum:count?sum.toFixed(2):'—',avg:count?(sum/count).toFixed(2):'—',note:count<ls.length?' · '+count+' 人计分':''}
+ return {total:count?sum:null,sum:count?sum.toFixed(2):'—',note:count<ls.length?' · '+count+' 人计分':''}
 }
 function teamScoreLine(ls){
- const {sum,avg,note}=teamScores(ls);
- return '<div class="team-score">总分 <b>'+sum+'</b>　人均 <b>'+avg+'</b>'+note+'</div>'
+ const {sum,note}=teamScores(ls);
+ return '<div class="team-score">总分 <b>'+sum+'</b>'+note+'</div>'
 }
 function summaryTable(ps,groups){const data=groups?groups.slice():groupRows(ps);const header=(key,label)=>`<th><button class="player-link" data-summary-order="${key}">${label}${summaryKey===key?(summaryDir<0?' ↓':' ↑'):''}</button></th>`;
  if(summaryKey){
-  const value=ls=>['total','mean'].includes(summaryKey)?teamScores(ls)[summaryKey]:stats(ls)[summaryKey];
+  const value=ls=>summaryKey==='total'?teamScores(ls)[summaryKey]:stats(ls)[summaryKey];
   data.sort((a,b)=>{const x=value(a[1]),y=value(b[1]);return x===null||y===null?Number(x===null)-Number(y===null):summaryDir*(x-y)})
  }
- data.push(['全帮合计',ps]);return `<div class="scroll"><table><thead><tr><th>统计范围</th><th>人数</th>${header("total","总分")}${header("mean","人均分")}${metrics.map(([k,n])=>header(k,n)).join('')}</tr></thead><tbody>${data.map(([g,ls])=>{const s=stats(ls),points=teamScores(ls);const jump=groups&&ls.length&&g!=='全帮合计';return `<tr ${jump?`data-jump="detail-${g}"`:''} class="${g==='全帮合计'?'total':''}"><td>${jump?`<button class="group-link" aria-label="查看${g}明细">${g} ↓</button>`:`<b>${g}</b>`}</td><td>${ls.length}${points.note}</td><td><b>${points.sum}</b></td><td><b>${points.avg}</b></td>${metrics.map(([k])=>`<td class="${focus(g,k)} ">${fmt(k,s[k])}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
+ data.push(['全帮合计',ps]);return `<div class="scroll"><table><thead><tr><th>统计范围</th><th>人数</th>${header("total","总分")}${metrics.map(([k,n])=>header(k,n)).join('')}</tr></thead><tbody>${data.map(([g,ls])=>{const s=stats(ls),points=teamScores(ls);const jump=groups&&ls.length&&g!=='全帮合计';return `<tr ${jump?`data-jump="detail-${g}"`:''} class="${g==='全帮合计'?'total':''}"><td>${jump?`<button class="group-link" aria-label="查看${g}明细">${g} ↓</button>`:`<b>${g}</b>`}</td><td>${ls.length}${points.note}</td><td><b>${points.sum}</b></td>${metrics.map(([k])=>`<td class="${focus(g,k)} ">${fmt(k,s[k])}</td>`).join('')}</tr>`}).join('')}</tbody></table></div>`}
 function groupView(ps,ctx){if(!hasTeams()){$('view').innerHTML='<div class="note">未提供战团配置，暂不进行战团分析。</div>';return}const groups=groupRows(ps);$('view').innerHTML=`<div class="panel" id="group-summary" tabindex="-1"><h2>总团数据汇总 · 点击战团查看明细</h2>${summaryTable(ps,groups)}</div>`+groups.filter(([,ls])=>ls.length).map(([g,ls])=>`<div class="panel" tabindex="-1" id="detail-${g}"><h3>${g} <button class="group-link" data-jump="group-summary">↑ 返回汇总</button> <span>${ls.length} 人</span></h3>${table(orderedMetric(ls),ctx,{g,total:true,ranking:true})}</div>`).join('')}
 function squadView(ps,ctx){
  const teams=squadNames.map((_,i)=>ordered(ps,i));

@@ -238,7 +238,7 @@ function archiveView(){
  panel('成员出勤 · 按参战次数排列',grid(['玩家','参战次数','出勤率'],[...counts].sort((a,b)=>b[1]-a[1]).map(([n,c])=>[`<button class="player-link" data-full="${E(n)}">${E(n)}</button>`,c,shareOf(c,rows.length)])),'出勤率按筛选范围内该帮会全部场次计算，未区分入帮时间。')
 }
 function multiView(ps,ctx){
- const nav=`<div class="tools panel multi-tabs">${[['pair','两场对比'],['league','整组复盘'],['archive',arenaType==='practice'?'个人约战档案':'帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}</span></div>`;
+ const nav=`<div class="tools panel multi-tabs">${[['pair','两场对比'],...(arenaType==='official'?[]:[['league','整组复盘']]),['archive',arenaType==='practice'?'个人约战档案':'帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}</span></div>`;
  if(multi==='pair'){compareView(ps,ctx);$('view').insertAdjacentHTML('afterbegin',nav)}
  else $('view').innerHTML=nav+(multi==='league'?leagueView():archiveView())
 }
@@ -335,12 +335,6 @@ function bindExtras(){
    }catch{el.textContent='重试评分'}finally{el.disabled=false}
    return
   }
-  if(d.axis!==undefined){
-   const area=el.closest('.score-chart');
-   area.querySelectorAll('[data-axis]').forEach(b=>b.setAttribute('aria-pressed',String(b===el)));
-   area.querySelectorAll('.score-plot').forEach((plot,i)=>plot.hidden=i!==+d.axis);
-   return
-  }
   if(d.summaryOrder){
    summaryDir=summaryKey===d.summaryOrder?-summaryDir:(d.summaryOrder==='death'?1:-1);
    summaryKey=d.summaryOrder;return render()
@@ -406,9 +400,7 @@ const ratings=new WeakMap();
 function rating(m,g,p){
  if(ratings.has(p))return ratings.get(p);
  const duty=scoreRole(p),heal=duty==='治疗',tank=p.job==='铁衣';
- const pool=duty?g.players.filter(x=>scoreRole(x)===duty):[];
- const approx=!heal&&p.job!=='玄机'&&(!!p.note||!squadNames[p.squad]);
- const result={duty,pool,basis:'本帮',approx,parts:[],total:null};
+ const result={duty,parts:[],total:null};
  ratings.set(p,result);
  if(!duty)return result;
  const rates={...scoreRules[duty],kill:(heal||tank) ? .60:.80,assist:heal ? .004:.01,taken:.025,revive:.16,burn:.025,death:heal?-.80:tank?-.56:-.40};
@@ -425,7 +417,7 @@ function rating(m,g,p){
  return result
 }
 function scoreText(r){
- return r.total===null?'—':r.total.toFixed(2)+(r.approx?' · 参考':'')
+ return r.total===null?'—':r.total.toFixed(2)
 }
 let scoreOrder=0,squadSorted=false,summaryKey='',summaryDir=-1;
 function scoreCell(g,p){
@@ -440,14 +432,14 @@ function scoreDetail(m,g,p){
  const summary=`<div class="score-head"><div><small>${d||'未判定'}评分 · V9.2</small><strong>${scoreText(r)}</strong><small>${E(base)}</small></div><div><small>击杀 / 助攻 / 重伤</small><b>${p.kill} / ${p.assist} / ${p.death}</b><small>KDA ${kda.toFixed(2)} · 分母最低为 1</small></div></div>`;
  const details=!d?'':`<details class="score-formula"><summary>评分明细与公式</summary>${auto?'<p>玄机按战绩评分。塔伤达到人伤的 1.25 倍算进攻，人伤达到塔伤的 1.25 倍算防守。两项接近或均为零时，击杀满 10 算防守，否则算进攻。</p>':''}<p>各项数值乘系数后相加，重伤扣分。伤害、卸甲、治疗和承伤每 100 万计 1 单位，其余按次。总分用原始数据计算，显示时四舍五入。</p>${grid(['指标','本场','系数','得分'],r.parts.map(({k,rate,large,points})=>[labelOf(k),large?(p[k]/1e6).toFixed(3)+' 百万':p[k],rate,(points>0?'+':'')+points.toFixed(2)]))}<p>下方均值仅供对比，不参与评分。KDA 不重复计分。</p></details>`;
  const axes=healer(p)?['heal','revive','assist','taken','death']:d==='防守'?['damage','kill','armor','assist','death']:['tower','break','damage','kill','death'];
- const sets=[['同职责',r.pool],['同职业',g.players.filter(x=>role(x)===role(p))],['全帮',g.players]].filter(([n,ls])=>ls.length>1&&(n!=='同职责'||d));
- function chart([name,ls],i){
+ const ls=g.players.filter(x=>role(x)===role(p));
+ function chart(){
   const sums=stats(ls),avg=k=>sums[k]/ls.length;
   const pt=(j,radius)=>[110+radius*Math.sin(j*2*Math.PI/5),95-radius*Math.cos(j*2*Math.PI/5)].map(n=>n.toFixed(1)).join(',');
   const polygon=f=>axes.map((k,j)=>pt(j,57*f(k))).join(' ');
   const labels=axes.map((k,j)=>{const [x,y]=pt(j,78).split(',');return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle">${labelOf(k)}</text>`}).join('');
   const scale=k=>Math.max(1,avg(k),p[k]);
-  return `<div class="score-plot" ${i?'hidden':''}><svg viewBox="0 0 220 175" role="img" aria-label="五维原值比较">${[.33,.66,1].map(n=>`<polygon points="${polygon(()=>n)}" fill="none" stroke="#d6dfed"/>`).join('')}<polygon points="${polygon(k=>avg(k)/scale(k))}" fill="#dc895922" stroke="#c36a37" stroke-dasharray="4 2"/><polygon points="${polygon(k=>p[k]/scale(k))}" fill="#486bcd26" stroke="#4263b5" stroke-width="2"/>${labels}</svg><div><small>蓝线为本人，橙线为${i===0&&name==='同职责'?r.basis:name==='全帮'?'':'本帮'}${name}均值（${ls.length} 人）。百分比为相对均值的变化。各轴按较大值缩放，重伤越少越好。</small>${axes.map(k=>`<div class="score-row"><span>${labelOf(k)}</span><b>${duelValue(k,p[k])}</b><span>${avg(k)?new Intl.NumberFormat('zh-CN',{style:'percent',signDisplay:'exceptZero'}).format(p[k]/avg(k)-1):'—'}</span></div>`).join('')}</div></div>`
+  return `<div class="score-plot"><svg viewBox="0 0 220 175" role="img" aria-label="五维原值比较">${[.33,.66,1].map(n=>`<polygon points="${polygon(()=>n)}" fill="none" stroke="#d6dfed"/>`).join('')}<polygon points="${polygon(k=>avg(k)/scale(k))}" fill="#dc895922" stroke="#c36a37" stroke-dasharray="4 2"/><polygon points="${polygon(k=>p[k]/scale(k))}" fill="#486bcd26" stroke="#4263b5" stroke-width="2"/>${labels}</svg><div><small>蓝线为本人，橙线为本帮同职业均值（${ls.length} 人）。百分比为相对均值的变化。各轴按较大值缩放，重伤越少越好。</small>${axes.map(k=>`<div class="score-row"><span>${labelOf(k)}</span><b>${duelValue(k,p[k])}</b><span>${avg(k)?new Intl.NumberFormat('zh-CN',{style:'percent',signDisplay:'exceptZero'}).format(p[k]/avg(k)-1):'—'}</span></div>`).join('')}</div></div>`
  }
- return summary+details+(sets.length?`<div class="score-chart"><div class="tools">本场对比 ${sets.map(([n],i)=>`<button data-axis="${i}" aria-pressed="${!i}">${n}</button>`).join('')}</div>${sets.map(chart).join('')}</div>`:'')
+ return summary+details+`<div class="score-chart"><div class="tools">本场同职业对比</div>${ls.length>1?chart():'<div class="foot">本帮该职业仅本人参战</div>'}</div>`
 }

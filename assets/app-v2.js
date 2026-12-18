@@ -211,16 +211,14 @@ const battleSections=[['overview','综合数据'],['tower','推塔对比'],['due
 function battleMenu(){
  return `<div class="directory-rail"><aside id="battleMenu" class="battle-menu">
  <div class="directory-title"><span aria-hidden="true">☰</span> 对比目录</div>
- <button id="directoryToggle" aria-label="对比目录" aria-expanded="false" aria-controls="directoryBody"><span aria-hidden="true">☰</span> 目录</button>
  <div id="directoryBody"><nav aria-label="对比页快速跳转">${battleSections.map(([id,label],i)=>`<button data-section="${id}" ${i===0?'aria-current="location"':''}><span>0${i+1}</span>${label}</button>`).join('')}</nav>
  <div class="menu-sort"><label for="battleSort">排行排序</label><select id="battleSort">${options(metrics,sortKey)}</select><button data-sort="${sortKey}">${dir<0?'↓ 降序':'↑ 升序'}</button></div>
  <button data-action="top">↑ 回顶部</button></div></aside></div>`
 }
 function jumpBattle(id){
- const target=$(id),toggle=$('directoryToggle');
- if(!target||!toggle)return;
- toggle.setAttribute('aria-expanded','false');
- target.style.scrollMarginTop=(toggle.closest('.directory-rail').offsetHeight+12)+'px';
+ const target=$(id),menu=$('battleMenu');
+ if(!target||!menu)return;
+ target.style.scrollMarginTop=(menu.closest('.directory-rail').offsetHeight+12)+'px';
  target.scrollIntoView({block:'start'});
  updateDirectory()
 }
@@ -235,7 +233,7 @@ function updateDirectory(){
  if(active?.dataset.section===current[0])return;
  active?.removeAttribute('aria-current');
  menu.querySelector(`[data-section="${current[0]}"]`).setAttribute('aria-current','location');
- $('directoryToggle').title='对比目录 · '+current[1]
+
 }
 let directoryFrame=0;
 function scheduleDirectory(){
@@ -244,16 +242,6 @@ function scheduleDirectory(){
 }
 window.addEventListener('scroll',scheduleDirectory,{passive:true});
 window.addEventListener('resize',scheduleDirectory);
-document.addEventListener('click',e=>{
- const toggle=$('directoryToggle');
- if(!toggle)return;
- if(toggle.contains(e.target))toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
- else if(!e.target.closest('#battleMenu')||e.target.closest('[data-action="top"]'))toggle.setAttribute('aria-expanded','false')
-});
-document.addEventListener('keydown',e=>{
- const toggle=$('directoryToggle');
- if(e.key==='Escape'&&toggle?.getAttribute('aria-expanded')==='true'){toggle.setAttribute('aria-expanded','false');toggle.focus()}
-});
 function versusView(){let gs=db[mid].guilds;if(gs.length<2){$('view').innerHTML='<div class="panel empty">本场只有一个帮会的战报，暂无双方对比。</div>';return}let [a,b]=gs,sa=stats(a.players),sb=stats(b.players),ca=context(a.players),cb=context(b.players),jobs=[...new Set([...Object.keys(ca.by),...Object.keys(cb.by)])].sort((x,y)=>x.localeCompare(y,'zh'));let metric=metrics.find(([k])=>k===sortKey)[1];if(versusRoleFilter&&!jobs.includes(versusRoleFilter))versusRoleFilter='';if(versusGuildFilter&&!gs.some(g=>g.name===versusGuildFilter))versusGuildFilter='';let ranks=[...a.players.map(p=>({p,g:a.name,ctx:ca})),...b.players.map(p=>({p,g:b.name,ctx:cb}))].filter(x=>(!versusRoleFilter||role(x.p)===versusRoleFilter)&&(!versusGuildFilter||x.g===versusGuildFilter)).sort((x,y)=>dir*(x.p[sortKey]-y.p[sortKey])||x.p.name.localeCompare(y.p.name,'zh'));$('view').innerHTML='<div class="battle-layout">'+battleMenu()+'<div class="battle-content"><div id="overview">'+settlementPanel(db[mid])+overviewGrid(`${a.name}（${a.players.length}人）`,`${b.name}（${b.players.length}人）`,sa,sb)+recap(a,b)+`</div>${pushPanel(a,b)}${matchupPanel(a,b,ca,cb)}${topRolePanel(a,b,ca,cb)}<div id="jobs" class="panel"><h2>双方职业对比 · ${metric}</h2><div class="scroll"><table class="versus-role-table"><thead><tr><th>职业 / 职责</th><th>${E(a.name)} 人数</th><th>合计</th><th>人均</th><th>${E(b.name)} 人数</th><th>合计</th><th>人均</th></tr></thead><tbody>${jobs.map(j=>{let x=ca.by[j]||[],y=cb.by[j]||[],vx=stats(x)[sortKey],vy=stats(y)[sortKey];return `<tr><td>${E(j)}</td><td>${x.length}</td><td>${fmt(sortKey,vx)}</td><td class="metric-selected">${x.length?fmt(sortKey,vx/x.length):'—'}</td><td>${y.length}</td><td>${fmt(sortKey,vy)}</td><td class="metric-selected">${y.length?fmt(sortKey,vy/y.length):'—'}</td></tr>`}).join('')}</tbody></table></div></div><div class="panel" id="versusRank"><h2>双方个人排行榜 · ${metric}（${ranks.length}人）</h2><div class="versus-role-filter"><span class="small">点击帮会或职业筛选，可组合使用</span>${versusGuildFilter?`<button class="guild-pill guild-filter-link ${versusGuildFilter===a.name?'home':'away'} active" data-versus-guild="${E(versusGuildFilter)}" aria-pressed="true" title="取消帮会筛选">${E(versusGuildFilter)} ×</button>`:""}${versusRoleFilter?`<button class="role-filter-link active" data-versus-role="${E(versusRoleFilter)}" aria-pressed="true" title="取消职业筛选">${E(versusRoleFilter)} ×</button>`:""}${versusRoleFilter||versusGuildFilter?'<button data-versus-clear>清除筛选</button>':""}</div><div class="scroll"><table class="player-table"><thead><tr><th class="identity">#</th><th class="identity">玩家ID / 称号</th><th class="identity">帮会</th><th class="identity">职业</th>${metrics.map(([k,n])=>`<th data-sort="${k}" class="sortable ${activeMetric(k)}">${n}${sortKey===k?(dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>${ranks.map(({p,g,ctx},i)=>`<tr><td class="rank">${i+1}</td><td class="name"><button class="player-link" data-guild="${E(g)}" data-history-name="${E(p.name)}">${E(p.name)}</button><div class="tags">${tags(p,ctx)}</div></td><td class="job"><button type="button" class="guild-pill guild-filter-link ${g===a.name?'home':'away'} ${versusGuildFilter===g?'active':''}" data-versus-guild="${E(g)}" aria-pressed="${versusGuildFilter===g}" title="点击筛选该帮会，再点取消">${E(g)}</button></td><td class="job"><button type="button" class="role-filter-link ${versusRoleFilter===role(p)?'active':''}" data-versus-role="${E(role(p))}" aria-pressed="${versusRoleFilter===role(p)}" title="点击筛选该职业，再点取消">${E(role(p))}</button></td>${metrics.map(([k])=>`<td class="${color(p,k,ctx)} ${activeMetric(k)}">${fmt(k,p[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="foot">称号按各自帮会评选；颜色按所属帮会的同职业均值计算。</div></div></div></div>`;scheduleDirectory()}
 $('nav').onclick=e=>{let b=e.target.closest('[data-tab]');if(b&&!b.disabled){tab=+b.dataset.tab;render()}};
 $('match').onchange=e=>{versusRoleFilter='';versusGuildFilter='';mid=+e.target.value;compareId=-1;resetRankFilters();render()};$('guild').onchange=e=>{gid=e.target.value;resetRankFilters();render()};

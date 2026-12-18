@@ -190,13 +190,13 @@ tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
  .battle-layout{margin-top:12px}
  .directory-rail{position:sticky;top:12px;height:0;z-index:7}
  .battle-content{min-width:0}
- .battle-menu{position:absolute;right:calc(100% + 12px);width:168px;top:0;background:white;border-radius:12px;overflow:auto;max-height:calc(100dvh - 24px);box-shadow:0 3px 14px #2336510c;border:1px solid #d9e0ed;z-index:7}
- .directory-title,#directoryToggle{background:#273957;color:white;padding:13px 16px;font-size:15px;font-weight:650}
+ .battle-menu{position:absolute;right:calc(100% + 12px);width:var(--rail-width);top:0;background:white;border-radius:12px;overflow:auto;max-height:calc(100dvh - 24px);box-shadow:0 3px 14px #2336510c;border:1px solid #d9e0ed;z-index:7}
+ .directory-title{background:#273957;color:white;padding:13px 16px;font-size:15px;font-weight:650}
  .directory-title span{margin-right:6px;color:#bfd1f6}
- #directoryToggle{display:none}
+
  #directoryBody{padding:8px}
  .battle-menu nav{display:grid;gap:4px}
- .battle-menu nav button{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600;padding:11px 8px 11px 11px;border:0;color:#45536a;background:white}
+ .battle-menu nav button{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;padding:11px 5px;border:0;color:#45536a;background:white}
  .battle-menu nav button span{font-size:11px;font-weight:500;color:#8997ad;font-variant-numeric:tabular-nums}
  .battle-menu nav button:hover{background:#f1f5fb}
  .battle-menu nav [aria-current]{background:#e6edff;color:#294d99;box-shadow:inset 3px 0 #4d70bd}
@@ -207,22 +207,48 @@ tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
  #directoryBody>button{width:100%;font-size:13px;color:#365389;background:#f5f8fd;border:0}
 }
 
-@media screen and (max-width:2239px){
- .battle-menu{right:auto;left:calc(-1 * clamp(24px,50vw - 938px,176px));width:auto;border:0;border-radius:0 9px 9px 0;box-shadow:0 2px 8px #2336511a}
- .directory-title,#directoryToggle[aria-expanded=false]+#directoryBody{display:none}
- #directoryToggle{display:flex;flex-direction:column;align-items:center;gap:5px;width:clamp(22px,50vw - 940px,36px);font-size:13px;line-height:1.35;padding:11px 1px;word-break:break-all;border:0;border-radius:0}
- #directoryToggle[aria-expanded=false]{writing-mode:vertical-rl;flex-direction:row;justify-content:center;min-height:76px}
- #directoryToggle[aria-expanded=true]{width:100%;flex-direction:row;padding:10px 14px}
- #directoryToggle[aria-expanded=true]:after{content:'×';margin-left:auto;font-size:17px}
- #directoryBody{width:182px}
- .battle-menu:has([aria-expanded=true]){box-shadow:0 6px 26px #162b5050}
-}
-@media screen and (max-width:1000px){
- .directory-rail{height:44px;top:0;background:var(--bg)}
- .battle-menu{left:0;top:3px;border-radius:8px}
- #directoryToggle[aria-expanded=false]{writing-mode:horizontal-tb;width:auto;min-height:36px;padding:6px 13px;font-size:13px}
-}
 
+.admin-link{display:inline-block;margin-left:4px;color:#fff;font-weight:650;text-underline-offset:3px;text-decoration-color:#98acd7}
+.admin-link:hover,.admin-link:focus-visible{color:#c6dbff;text-decoration-color:currentColor}
+@media screen{
+ body{--margin-x:clamp(12px,3vw,56px);--rail-width:clamp(142px,7.9vw,168px)}
+ .wrap{max-width:1852px;margin-inline:auto;width:calc(100% - 2 * var(--margin-x));padding-inline:0}
+ header{padding-inline:max(var(--margin-x),50% - 926px)}
+ .battle-menu nav button{white-space:nowrap}
+ .menu-sort{margin-inline:0;grid-template-columns:minmax(0,1fr) auto;gap:3px}
+ .menu-sort select{width:100%}
+}
+@media screen and (min-width:1280px){
+ body:has(.battle-layout){--margin-x:calc(var(--rail-width) + 28px)}
+ .menu-sort{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px}
+ .menu-sort label{font-size:12px}
+ .menu-sort select{order:1}
+}
+@media screen and (min-width:1280px) and (max-width:1535px){
+ body:has(.battle-layout){--rail-width:118px;--margin-x:140px}
+ .battle-menu nav button span,.directory-title span{display:none}
+ .battle-menu nav button{justify-content:center;padding-inline:0}
+ .directory-title{text-align:center;padding:12px 4px}
+ .menu-sort label{display:none}
+ .menu-sort select{order:0}
+ .menu-sort button{width:100%}
+}
+@media screen and (max-width:1279.98px){
+ .directory-rail{height:auto;top:0;padding:4px 0;background:var(--bg)}
+ .battle-menu{position:static;width:100%;border-radius:9px;max-height:none;overflow:visible}
+ .directory-title,.battle-menu nav button span,.menu-sort label{display:none}
+ #directoryBody,.battle-menu nav,.menu-sort{display:flex;align-items:center;gap:4px}
+ #directoryBody{padding:4px;overflow-x:auto;scrollbar-width:thin}
+ .battle-menu nav{flex:1}
+ .battle-menu nav button{justify-content:center;flex:1;padding:8px 10px}
+ .battle-menu nav [aria-current]{box-shadow:inset 0 -2px #4d70bd}
+ .menu-sort{padding:0 6px;border:0;border-inline:1px solid var(--line);margin:0;flex:none}
+ .menu-sort select,#directoryBody>button{width:auto;white-space:nowrap;flex:none}
+ #directoryBody>button{padding:8px}
+}
+@media screen and (max-width:700px){
+ .battle-menu nav button{padding:7px;font-size:12px}
+}
 .settlement h2{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;font-size:15px;padding:9px 16px}
 .settlement h2 small{font-size:12px;font-weight:400;color:var(--muted)}
 .settlement .extra-table :is(th,td){padding:6px 10px}

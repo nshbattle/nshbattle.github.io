@@ -316,9 +316,5 @@ button.job-line .job-side{min-height:32px}
 .analysis-tools .tools{padding:8px 12px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .analysis-tools .tools+ .tools{border-top:1px solid var(--line)}
 .analysis-tools button[aria-pressed=true]{background:#405897;color:white;border-color:#405897}
-input[data-compare-id]{width:17px;height:17px;vertical-align:middle;accent-color:#405897;margin:0 7px 0 0;cursor:pointer}
-.extra button[data-action=clearPeers]{margin:6px 12px}
 .job-picker ~ .metricbar{position:static}
-.job-picker .picked-jump{margin-left:auto;color:#3559a4;background:#edf2ff}
-.analysis-tools ~ .extra{scroll-margin-top:140px}
 .job-line:focus-visible{outline:2px solid #425ea3;outline-offset:-2px}

@@ -16,7 +16,7 @@ function savePref(key,value){
  try{localStorage.setItem(toolsKey+key,JSON.stringify(value));return true}catch{return false}
 }
 const stars=new Set(readPref('stars',[]));
-let multi='pair',leagueKey='kill',historyJob='',historySide='',historyOwner='',showRanks='',snapshot='',peerSide='',peerSet=new Set();
+let multi='pair',leagueKey='kill',historyJob='',historySide='',historyOwner='',showRanks='',snapshot='',peerSide='';
 // Only infer a broad position. Never manufacture a squad assignment.
 function inferredPosition(p){
  if(healer(p)||role(p)==='鸿音待确认')return '未判定';
@@ -129,33 +129,26 @@ function teamDuty(p){
 }
 let analysisScope='own',analysisKey='';
 function resetPeers(){
- peerDuties.clear();peerSide='';peerSet.clear()
-}
-function peerCheck(g,p){
- const id=JSON.stringify([g.name,p.name]);
- return `<input type="checkbox" data-compare-id="${E(id)}" data-job="${E(role(p))}" aria-label="对比${E(g.name+' '+p.name)}" ${peerSet.has(id)?'checked':''}>`
+ peerDuties.clear();peerSide=''
 }
 function jobView(){
  const key=JSON.stringify([mid,gid,jobFilter,analysisScope]);
  if(key!==analysisKey){resetPeers();analysisKey=key}
  const gs=db[mid].guilds,groups=gs.filter(g=>analysisScope==='both'||(g.name===gid)===(analysisScope==='own'));
- const all=groups.flatMap(g=>g.players.map(p=>({p,g,id:JSON.stringify([g.name,p.name]),duty:teamDuty(p)})));
+ const all=groups.flatMap(g=>g.players.map(p=>({p,g,duty:teamDuty(p)})));
  const jobs=[...new Set(all.map(x=>role(x.p)))].sort((a,b)=>a.localeCompare(b,'zh'));
  if(!jobs.includes(jobFilter))jobFilter='';
  analysisKey=JSON.stringify([mid,gid,jobFilter,analysisScope]);
  const same=all.filter(x=>!jobFilter||role(x.p)===jobFilter);
  const entries=same.filter(x=>(!peerSide||sideOf(x.p)===peerSide)&&(!peerDuties.size||peerDuties.has(x.duty)));
- const picked=entries.filter(x=>peerSet.has(x.id));
- const controls=`<div class="filters job-picker">${['',...jobs].map(j=>`<button data-job-filter="${E(j)}" class="${j===jobFilter?'active':''}" aria-pressed="${j===jobFilter}">${E(j||'全部')} <span>${j?all.filter(x=>role(x.p)===j).length:all.length}</span></button>`).join('')}${picked.length?`<button class="picked-jump" data-action="seePeers">查看对比 · ${picked.length} 人</button>`:''}</div>
+ const controls=`<div class="filters job-picker">${['',...jobs].map(j=>`<button data-job-filter="${E(j)}" class="${j===jobFilter?'active':''}" aria-pressed="${j===jobFilter}">${E(j||'全部')} <span>${j?all.filter(x=>role(x.p)===j).length:all.length}</span></button>`).join('')}</div>
  <div class="panel analysis-tools"><div class="tools">${[['own','己方'],['other','对方'],['both','双方']].slice(0,gs.length>1?3:1).map(([id,n])=>`<button data-analysis-scope="${id}" aria-pressed="${analysisScope===id}">${n}</button>`).join('')}
  <label>位置 ${choose('peerSide',pickOptions(same.map(x=>sideOf(x.p)),'全部位置'),peerSide)}</label></div>
  <div class="tools duty-bar"><b>职责可多选</b>${['','进攻拆塔','进攻保镖','防守打人','暂配','未判定'].map(d=>{
  const count=d?same.filter(x=>x.duty===d).length:same.length;
  return count?`<button data-duty="${d}" aria-pressed="${d?peerDuties.has(d):!peerDuties.size}">${d||'全部'} ${count}</button>`:''
  }).join('')}</div></div>`;
- const guilds=groups.filter(g=>picked.some(x=>x.g===g)),contexts=guilds.map(g=>context(g.players));
  const hint=same.some(x=>!squadNames[x.p.squad])?'<div class="foot">无排班时按伤害推断攻防。建筑伤害加破塔卸甲与人伤加人伤卸甲相比，较高项至少 100 万且领先至少 25% 才归类。治疗和证据不足者保留未判定，保镖仅按排班识别。</div>':'';
- const compare=picked.length?panel(E(jobFilter)+' · 已选 '+picked.length+' 人',button('clearPeers','清空选择')+grid(['指标',...picked.map(x=>E(x.p.name+' · '+x.g.name)),...guilds.map(g=>E(g.name)+'同职均值')],metrics.map(([k,n])=>[n,...picked.map(({p,g})=>`<b class="${color(p,k,contexts[guilds.indexOf(g)])}">${duelValue(k,p[k])}</b>`),...contexts.map(c=>duelValue(k,c.means[jobFilter].sum[k]/c.means[jobFilter].count))]))):'';
  const ctxs=new Map(groups.map(g=>[g,context(g.players)]));
  const ranks=jobs.map(j=>groups.map(g=>{
  const ls=entries.filter(x=>x.g===g&&role(x.p)===j).map(x=>x.p);
@@ -163,10 +156,10 @@ function jobView(){
  const ctx=ctxs.get(g),mean=ctx.means[j];
  return `<div class="panel"><h3 class="${g===gs[0]?'duel-blue':'duel-red'}">${E(j)} · ${E(g.name)} <span>${ls.length} 人</span></h3>${table(orderedMetric(ls),ctx,{total:true,ranking:true,group:true,owner:g})}<div class="foot">全帮同职均值　${metrics.filter(([k])=>!(healer(ls[0])&&output.has(k))&&!(!healer(ls[0])&&k==='heal')).map(([k,n])=>n+' '+fmt(k,mean.sum[k]/mean.count)).join('　·　')}</div></div>`
  }).join('')).join('');
- $('view').innerHTML=controls+hint+metricBar()+'<div class="note">星号表示小队待确认，攻防数据与暂排一致时计入对应职责。点职责可整组对比。勾选名字旁的方框可单独增减玩家。均值按各帮全体同职业玩家计算。</div>'+compare+ranks
+ $('view').innerHTML=controls+hint+metricBar()+'<div class="note">星号表示小队待确认，攻防数据与暂排一致时计入对应职责。职责可多选。均值按各帮全体同职业玩家计算。</div>'+ranks
 }
 function selectDuty(d){
- const same=db[mid].guilds.filter(g=>analysisScope==='both'||(g.name===gid)===(analysisScope==='own')).flatMap(g=>g.players.filter(p=>!jobFilter||role(p)===jobFilter).map(p=>({p,id:JSON.stringify([g.name,p.name]),duty:teamDuty(p)})));
+ const same=db[mid].guilds.filter(g=>analysisScope==='both'||(g.name===gid)===(analysisScope==='own')).flatMap(g=>g.players.filter(p=>!jobFilter||role(p)===jobFilter).map(p=>({p,duty:teamDuty(p)})));
  if(d===null){
   peerDuties.clear();
   if(peerSide)for(const x of same)if(sideOf(x.p)===peerSide)peerDuties.add(x.duty)
@@ -176,7 +169,6 @@ function selectDuty(d){
   if(peerDuties.has(d))peerDuties.delete(d);else peerDuties.add(d);
   if(!peerDuties.size)peerSide=''
  }
- peerSet=new Set(jobFilter&&(peerDuties.size||!d)?same.filter(x=>(!peerDuties.size||peerDuties.has(x.duty))&&(!peerSide||sideOf(x.p)===peerSide)).map(x=>x.id):[]);
  render()
 }
 function contribution(ps,small){
@@ -312,15 +304,6 @@ function bindExtras(){
  window.addEventListener('scroll',()=>{$('goTop').hidden=window.scrollY<480},{passive:true});
  document.addEventListener('change',e=>{
   const el=e.target,v=el.value;
-  if(el.dataset.compareId){
-   if(!jobFilter){jobFilter=el.dataset.job;analysisKey=JSON.stringify([mid,gid,jobFilter,analysisScope])}
-   if(el.checked)peerSet.add(el.dataset.compareId);else peerSet.delete(el.dataset.compareId);
-   const top=el.getBoundingClientRect().top;
-   return render().then(()=>{
-    const next=[...document.querySelectorAll('[data-compare-id]')].find(box=>box.dataset.compareId===el.dataset.compareId);
-    if(next){window.scrollBy(0,next.getBoundingClientRect().top-top);next.focus({preventScroll:true})}
-   })
-  }
   if(el.dataset.field){
    if(!el.checked&&hiddenFields.size===metrics.length-1){el.checked=true;return}
    if(el.checked)hiddenFields.delete(el.dataset.field);else hiddenFields.add(el.dataset.field);
@@ -351,10 +334,8 @@ function bindExtras(){
    if(!ok)alert('当前浏览器无法保存，关注仅本次有效。');
    return
   }
-  if(d.action==='seePeers')return $('view').querySelector('.extra')?.scrollIntoView()
   if(d.analysisScope){analysisScope=d.analysisScope;return render()}
   if(d.duty!==undefined)return selectDuty(d.duty)
-  if(d.action==='clearPeers'){resetPeers();return render()}
   if(d.multi){multi=d.multi;return render()}
   switch(d.action){
    case 'close':box.close();break;

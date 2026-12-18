@@ -269,3 +269,41 @@ tr[data-jump]:hover .group-link,.group-link:hover{text-decoration:underline}
 .peer-names small{display:block;font-size:11px;opacity:.8;line-height:1.5}
 .peer-names b{font-size:13px}
 .peer-names button{min-width:74px}
+
+/* 职业总览与行内对位 */
+.job-line{display:grid;grid-template-columns:100px repeat(2,minmax(0,1fr));align-items:stretch;width:100%;padding:0;border:0;border-radius:0;border-bottom:1px solid var(--line);font-size:13px;color:#27344a;text-align:center;font-variant-numeric:tabular-nums;white-space:normal}
+.job-line>b,.job-side>*{display:block;align-content:center;padding:9px 3px;overflow-wrap:anywhere}
+.job-side{display:grid;grid-template-columns:.5fr 1fr 1fr 1.65fr;min-width:0}
+.job-side strong{display:none}
+.job-side.blue{background:#f4f7ff;border-left:2px solid #b9c8ee}
+.job-side.red{background:#fff6f5;border-left:2px solid #ecc1be}
+.job-side.blue b,.job-side.blue strong{color:#3559a4}
+.job-side.red b,.job-side.red strong{color:#b53f47}
+.job-head{background:#f6f8fb;color:#54637a;font-size:12px}
+.job-head strong{display:block;grid-column:1/-1;padding-bottom:0;font-size:14px}
+button.job-line:hover,button.job-line[aria-expanded=true]{background:#e4ebfc;color:#294e95;box-shadow:inset 4px 0 #4564ac}
+button.job-line:hover .job-side,button.job-line[aria-expanded=true] .job-side{background:transparent}
+.duel-detail{border-bottom:2px solid #d3def3}
+.analysis-tools .tools{padding:8px 12px;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.analysis-tools .tools+ .tools{border-top:1px solid var(--line)}
+.analysis-tools button[aria-pressed=true]{background:#405897;color:white;border-color:#405897}
+input[data-compare-id]{width:17px;height:17px;vertical-align:middle;accent-color:#405897;margin:0 7px 0 0;cursor:pointer}
+.extra button[data-action=clearPeers]{margin:6px 12px}
+@media(max-width:950px){
+.job-line{grid-template-columns:74px minmax(0,1fr);font-size:12px}
+.job-line>b{grid-row:1/3}
+.job-side{grid-column:2;grid-template-columns:.55fr 1fr 1fr 1.55fr}
+.job-side>*{padding:6px 1px}
+.job-head .job-side{display:contents}
+.job-head{grid-template-columns:74px .55fr 1fr 1fr 1.55fr}
+.job-head .red{display:none}
+.job-head strong{display:none}
+.job-side.blue{color:#335696}
+.job-side.red{color:#a83c44}
+.job-line.job-head{position:sticky;top:0;z-index:2}
+}
+.mobile-key{display:none}@media(max-width:950px){.mobile-key{display:flex;justify-content:space-evenly;padding:7px;font-size:12px}}
+.job-picker ~ .metricbar{position:static}
+.job-picker .picked-jump{margin-left:auto;color:#3559a4;background:#edf2ff}
+.analysis-tools ~ .extra{scroll-margin-top:140px}
+.job-line:focus-visible{outline:2px solid #425ea3;outline-offset:-2px}

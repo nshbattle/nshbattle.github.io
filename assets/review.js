@@ -273,7 +273,12 @@ function growth(name,rows,k){
 }
 
 function applyFields(){
- for(const table of document.querySelectorAll('#view .player-table')){
+ const tables=[...document.querySelectorAll('#view .player-table')];
+ if(tab===2||tab===3){
+  const summary=document.querySelector?.('#view > .panel:first-child table');
+  if(summary)tables.push(summary);
+ }
+ for(const table of tables){
   const heads=[...table.rows[0].cells],n=heads.findIndex(c=>['玩家ID','玩家ID / 称号','玩家'].includes(c.innerText));
   if(n>=0)heads[n].classList.add('pin');
   if(table.rows.length>7)table.parentElement.classList.add('long-list');
@@ -288,15 +293,15 @@ function applyFields(){
 function afterView(){
 
  savePref('view',currentState());
- $('fieldBtn').hidden=![0,1,2,3].includes(tab);
- if(tab===5){
-  const heading=document.querySelector?.('#versusRank > h2');
-  if(heading&&!heading.querySelector('[data-action="fields"]')){
+ const fieldTarget={0:'#view > .filters',1:'#view .analysis-tools .tools',2:'#group-summary > h2',3:'#view > .panel:first-child > h2',5:'#versusRank > h2'}[tab];
+ const heading=fieldTarget&&document.querySelector?.(fieldTarget);
+ if(heading&&!heading.querySelector('[data-action="fields"]')){
+  if(heading.tagName==='H2'){
    heading.style.display='flex';
    heading.style.alignItems='center';
    heading.style.flexWrap='wrap';
-   heading.insertAdjacentHTML('beforeend','<button type="button" data-action="fields" style="margin-left:auto;font-size:13px;font-weight:500">显示字段</button>');
   }
+  heading.insertAdjacentHTML('beforeend','<button type="button" data-action="fields" style="margin-left:auto;font-size:13px;font-weight:500">显示字段</button>');
  }
  $('starBtn').textContent='★ 关注'+(stars.size?' '+stars.size:'');
  applyFields();

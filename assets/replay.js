@@ -102,18 +102,27 @@ function manage(token){
  });
  action(load)
 }
-let current,ctrl,objectURL;
+let current,ctrl;
+const films=new Map();
+window.addEventListener('pagehide',e=>{
+ if(e.persisted)return;
+ ctrl?.abort();
+ for(const url of films.values())URL.revokeObjectURL(url);
+ films.clear()
+});
 async function show(match,token){
  const wrap=el('filmPanel');if(!wrap||match===current)return;
  current=match;ctrl?.abort();ctrl=new AbortController();const signal=ctrl.signal;
  const root=wrap.shadowRoot||wrap.attachShadow({mode:'open'});
  root.querySelector('video')?.pause();root.replaceChildren();wrap.hidden=true;
- if(objectURL){URL.revokeObjectURL(objectURL);objectURL=null}
+
  if(!match)return;
  try{
   const info=await request({op:'meta',match},token,null,signal);
   if(!info||signal.aborted)return;
   validate(info.data);
+  const key=JSON.stringify([match,info.id]);
+  let objectURL=films.get(key);
   // Legacy recording: preparation ends at ~40 s, first resources at 41 s.
   if(match.endsWith('/20261219_205549_凌霄宝殿_天珩.json')&&!info.data.clipDuration&&!info.data.clock.length&&info.data.events.some(e=>e[0]===929.5)){
    const d=info.data;
@@ -123,11 +132,14 @@ async function show(match,token){
   }
   const button=document.createElement('button');
   button.style='font:600 14px system-ui;border:1px solid #dbe7f6;border-radius:14px;background:linear-gradient(110deg,#f8fbff,#edf4ff,#f6f3ff);padding:13px 18px;margin:0 0 12px;width:100%;text-align:left;color:#1558a6;cursor:pointer';
-  function label(){button.textContent='▶　战场回放　·　'+mb(info.bytes)+'　 ·　'+battleEvents(info.data.events).length+' 个事件'}
+  function label(){button.textContent='▶　战场回放　·　'+mb(info.bytes)+'　 ·　'+battleEvents(info.data.events).length+' 个事件'+(objectURL?'　·　已载入':'')}
   label();root.append(button);wrap.hidden=false;
   button.onclick=async()=>{
    if(root.querySelector('video')){
-    root.querySelector('video').pause();root.replaceChildren(button);label();return
+    const movie=root.querySelector('video'),panel=button.nextElementSibling;
+    if(panel.hidden){panel.hidden=false;button.textContent='收起战场回放　↑'}
+    else{movie.pause();panel.hidden=true;label()}
+    return
    }
    button.disabled=true;
    try{
@@ -140,7 +152,7 @@ async function show(match,token){
       button.textContent='载入中 '+Math.round(++done/n*100)+'%'
      });
      if(signal.aborted)return;
-     objectURL=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}))
+     objectURL=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));films.set(key,objectURL)
     }
     button.textContent='收起战场回放　↑';mount(root,info.data,objectURL)
    }catch(e){button.textContent='录像加载失败 · 点击重试或刷新页面'}finally{button.disabled=false}
@@ -149,7 +161,7 @@ async function show(match,token){
 }
 
 function mount(parent,data,url){
- const panel=document.createElement("div");panel.innerHTML="<style>\n*{box-sizing:border-box}:host{margin:0;background:linear-gradient(130deg,#e3efff,transparent 44%),radial-gradient(ellipse at 95% 0,#fbe8e0,transparent 48%),#f5f7fb;color:#172638;font:15px system-ui;font-variant-numeric:tabular-nums;display:block}main{width:min(960px,96%);margin:auto;padding:28px 0}header,footer,.line,.tools{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:24px;letter-spacing:-.6px;margin:0}small,footer,p{color:#576980;font-size:13px}article,details{margin-top:18px;border-radius:24px;background:#ffffffed;box-shadow:0 10px 38px #1834560d;padding:22px}.grid{display:grid;grid-template-columns:1fr minmax(300px,54%) 1fr;gap:22px;align-items:center}.blue{--ink:#2164bd;--fade:#ebf4ff}.orange{--ink:#b4401b;--fade:#fff2e9}h2{font-size:16px;margin:0;color:var(--ink)}.orange{text-align:right}h2:before,.event:before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--ink)}.stat{margin-top:20px}strong{font-size:26px;display:block;letter-spacing:-.6px;margin:3px 0}i{display:block;height:5px;border-radius:6px;background:#ecf0f5;overflow:hidden}i:after{content:'';display:block;width:var(--w);height:100%;background:var(--ink);opacity:.76}.orange i{transform:rotate(180deg)}.stage{text-align:center}#clock{font-size:30px;font-weight:700;letter-spacing:1px;display:block;margin:2px auto 12px}video{width:100%;display:block;cursor:zoom-in;outline:1px solid #1a38551c;border-radius:9px}button,select{border:0;font:inherit;color:#213957;cursor:pointer;padding:9px 14px;background:#f0f4fa;border-radius:20px}button:active{transform:scale(.96)}#play{background:#145fc8;color:white;min-width:76px}.timeline{position:relative;margin:28px 8px 12px}input{margin:0 -8px;width:calc(100% + 16px);accent-color:#1665ca}.pin{position:absolute;top:-7px;height:6px;width:3px;background:var(--ink);border-radius:3px;pointer-events:none}.pin.orange{top:20px}footer{margin-top:16px;padding:0 8px;flex-wrap:wrap}summary{font-weight:650;cursor:pointer}#list{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.event{font-size:13px;background:var(--fade);color:var(--ink);border-radius:10px}.event.current{outline:1.5px solid var(--ink)}.big .grid{grid-template-columns:1fr 1fr}.big .stage{grid-row:1;grid-column:1/-1;max-width:720px;margin:auto;width:100%}.big .stat{display:inline-block;margin:8px 5px}.big video{cursor:zoom-out}\n@media(max-width:740px){main{padding:16px 0}article,details{padding:14px}.grid{grid-template-columns:1fr 1fr;gap:12px}.stage{grid-row:1;grid-column:1/-1}video{max-width:460px;margin:auto}.side{display:grid;gap:8px;grid-template-columns:1fr 1fr}.stat{margin:0}.stat:nth-child(2),h2{grid-column:1/-1}strong{font-size:18px}.stat:nth-child(2) strong{font-size:23px}.tools{gap:4px}button,select{font-size:13px;padding:9px}h1{font-size:20px}.tools small{font-size:11px}#play{min-width:52px}#zoom{display:none}.big video{max-width:none}.big .stat{margin:0}}\nmain{padding:4px 0 14px}article{margin-top:0} [hidden]{display:none!important}</style><main><article><div class=grid><div class=\"side blue\" id=blue></div><div class=stage><small>对局剩余时间</small><output id=clock></output><video id=map muted playsinline preload=auto ></video></div><div class=\"side orange\" id=orange></div></div>\n<div class=timeline><input aria-label=\"回放进度\" type=range min=0 max=68 step=.001 value=0 id=seek></div>\n<div class=tools><button id=play>播放</button><small id=elapsed></small><button id=prev>上一处</button><button id=next>下一处</button><select id=speed aria-label=\"速度\"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select><button id=zoom>放大地图</button></div></article>\n<details open><summary>战场事件 · 对局倒计时 · 点击直达</summary><label style='display:inline-flex;align-items:center;gap:6px;margin:6px 0 10px;font-size:13px;cursor:pointer'><input id=preroll type=checkbox style='width:auto;margin:0'>提前 5 秒回看</label><div id=list></div></details>\n<footer><span>地图上方为资源和人数，下方为士气。点击地图放大。</span><button id=save>保存战况数据</button></footer><p id=notice></p></main>\n";parent.append(panel);const root=panel;
+ const panel=document.createElement("div");panel.innerHTML="<style>\n*{box-sizing:border-box}:host{margin:0;background:linear-gradient(130deg,#e3efff,transparent 44%),radial-gradient(ellipse at 95% 0,#fbe8e0,transparent 48%),#f5f7fb;color:#172638;font:15px system-ui;font-variant-numeric:tabular-nums;display:block}main{width:min(960px,96%);margin:auto;padding:28px 0}header,footer,.line,.tools{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:24px;letter-spacing:-.6px;margin:0}small,footer,p{color:#576980;font-size:13px}article,details{margin-top:18px;border-radius:24px;background:#ffffffed;box-shadow:0 10px 38px #1834560d;padding:22px}.grid{display:grid;grid-template-columns:1fr minmax(300px,54%) 1fr;gap:22px;align-items:center}.blue{--ink:#2164bd;--fade:#ebf4ff}.orange{--ink:#b4401b;--fade:#fff2e9}h2{font-size:16px;margin:0;color:var(--ink)}.orange{text-align:right}h2:before,.event:before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--ink)}.stat{margin-top:20px}strong{font-size:26px;display:block;letter-spacing:-.6px;margin:3px 0}i{display:block;height:5px;border-radius:6px;background:#ecf0f5;overflow:hidden}i:after{content:'';display:block;width:var(--w);height:100%;background:var(--ink);opacity:.76}.orange i{transform:rotate(180deg)}.stage{text-align:center}#clock{font-size:30px;font-weight:700;letter-spacing:1px;display:block;margin:2px auto 12px}video{width:100%;display:block;cursor:zoom-in;outline:1px solid #1a38551c;border-radius:9px}button,select{border:0;font:inherit;color:#213957;cursor:pointer;padding:9px 14px;background:#f0f4fa;border-radius:20px}button:active{transform:scale(.96)}#play{background:#145fc8;color:white;min-width:76px}.timeline{position:relative;margin:28px 8px 12px}input{margin:0 -8px;width:calc(100% + 16px);accent-color:#1665ca}.pin{position:absolute;top:-7px;height:6px;width:3px;background:var(--ink);border-radius:3px;pointer-events:none}.pin.orange{top:20px}footer{margin-top:16px;padding:0 8px;flex-wrap:wrap}summary{font-weight:650;cursor:pointer}#list{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.event{font-size:13px;background:var(--fade);color:var(--ink);border-radius:10px}.event.current{outline:1.5px solid var(--ink)}.big .grid{grid-template-columns:1fr 1fr}.big .stage{grid-row:1;grid-column:1/-1;max-width:720px;margin:auto;width:100%}.big .stat{display:inline-block;margin:8px 5px}.big video{cursor:zoom-out}\n@media(max-width:740px){main{padding:16px 0}article,details{padding:14px}.grid{grid-template-columns:1fr 1fr;gap:12px}.stage{grid-row:1;grid-column:1/-1}video{max-width:460px;margin:auto}.side{display:grid;gap:8px;grid-template-columns:1fr 1fr}.stat{margin:0}.stat:nth-child(2),h2{grid-column:1/-1}strong{font-size:18px}.stat:nth-child(2) strong{font-size:23px}.tools{gap:4px}button,select{font-size:13px;padding:9px}h1{font-size:20px}.tools small{font-size:11px}#play{min-width:52px}#zoom{display:none}.big video{max-width:none}.big .stat{margin:0}}\nmain{padding:4px 0 14px}article{margin-top:0} [hidden]{display:none!important}.blue{--ink:#1763ca;--fade:#edf5ff;--glow:#4c9cff}\n.orange{--ink:#cb3447;--fade:#fff1f2;--glow:#ff7278}\n.grid>.side:first-child{text-align:left}.grid>.side:last-child{text-align:right}\n.grid>.side:first-child i{transform:none}.grid>.side:last-child i{transform:rotate(180deg)}\n#clock{margin-bottom:0}.stage{min-width:0}\n.alerts{display:flex;align-items:center;justify-content:center;height:56px;gap:7px}\n.alerts:empty:before{content:\"\";width:36px;height:2px;background:#dce7f6}\n.cue{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:650;color:white;background:linear-gradient(115deg,var(--ink),var(--glow));box-shadow:0 5px 14px color-mix(in srgb,var(--ink) 18%,transparent);padding:8px 14px;border-radius:12px;position:relative;overflow:hidden;font-size:14px;line-height:1.25;animation:signalIn .32s ease-out}\n.cue:after{content:\"\";position:absolute;inset:0;background:linear-gradient(110deg,transparent 32%,#ffffff60,transparent 68%);animation:sweep .9s ease-out both}\n.cue b{font-size:11px;opacity:.9;white-space:nowrap}.cue svg,.event svg{width:17px;height:17px;flex:none}\n.cue.dragon{box-shadow:0 0 0 2px white,0 0 0 3px var(--glow);border-radius:16px}\n@keyframes signalIn{from{opacity:0;transform:translateY(7px) scale(.93)}to{opacity:1;transform:none}}\n@keyframes sweep{from{transform:translateX(-105%)}to{transform:translateX(105%)}}\n.feedtop,.pager,.tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}\n.feedtop{justify-content:space-between;margin:14px 0 10px}\n.tabs button,.pager button{font-size:13px;padding:6px 10px;border-radius:9px;color:#546781;background:#f1f5fa}\n.tabs button[aria-pressed=true]{background:#203950;color:white}\n.pager{justify-content:center;margin-top:12px;font-size:12px;color:#526984;gap:12px}\n.pager button:disabled{opacity:.37;cursor:default}\n#list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 12px;margin:0}\n#list .event{display:flex;gap:7px;align-items:center;background:#f7f9fc;text-align:left;padding:10px 12px;font-size:14px;min-width:0;line-height:1.4;border:1px solid transparent;color:var(--ink)}\n#list .event:before{display:none}\n#list .event time{font-size:12px;color:#52637a;min-width:52px}\n#list .event small{color:inherit;font-size:11px;white-space:nowrap}\n#list .event:hover,#list .event.current{background:var(--fade);outline:none;border-color:var(--glow)}\n#list .event.current{box-shadow:inset 3px 0 var(--ink)}\n#list .event[hidden],.pager[hidden],.tabs button[hidden]{display:none}\n#list .event strong{font-size:14px;color:inherit;font-weight:600;margin:0;line-height:1.3;overflow-wrap:anywhere}\n.counts{margin:12px 0 0;padding:10px 0 0;border-top:1px solid #edf1f6;box-shadow:none;background:none;font-size:12px;color:#5a6e82;border-radius:0}\n.counts div{display:flex;gap:8px 18px;flex-wrap:wrap;margin-top:8px}\n.stage,.side{min-width:0}\n@media(max-width:800px){#list{grid-template-columns:repeat(2,minmax(0,1fr))}}\n@media(max-width:520px){#list{gap:6px}#list .event{flex-wrap:wrap;gap:3px 5px;padding:6px 8px}#list .event time{width:100%;font-size:11px}#list .event strong{font-size:12px}.cue{padding:7px 8px;font-size:12px;gap:4px}.cue svg{width:14px}.tabs button{font-size:12px;padding:7px}.alerts{height:62px}}\n@media(prefers-reduced-motion:reduce){.cue,.cue:after{animation:none}.cue:after{display:none}}\n</style><main><article><div class=grid><div class=\"side blue\" id=blue></div><div class=stage><small>对局剩余时间</small><output id=clock></output><video id=map muted playsinline preload=auto ></video></div><div class=\"side orange\" id=orange></div></div>\n<div class=timeline><input aria-label=\"回放进度\" type=range min=0 max=68 step=.001 value=0 id=seek></div>\n<div class=tools><button id=play>播放</button><small id=elapsed></small><button id=prev>上一处</button><button id=next>下一处</button><select id=speed aria-label=\"速度\"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select><button id=zoom>放大地图</button></div></article>\n<details open><summary>战场事件 · 对局倒计时 · 点击直达</summary><label style='display:inline-flex;align-items:center;gap:6px;margin:6px 0 10px;font-size:13px;cursor:pointer'><input id=preroll type=checkbox style='width:auto;margin:0'>提前 5 秒回看</label><div id=list></div></details>\n<footer><span>地图上方为资源和人数，下方为士气。点击地图放大。</span><button id=save>保存战况数据</button></footer><p id=notice></p></main>\n";parent.append(panel);const root=panel;
 const $=id=>root.querySelector('#'+id),v=$('map'),seek=$('seek'),teams=['blue','orange'],labels=['小塔总血量','剩余小塔','大旗血量'],fmt=n=>[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':');
 for(const t of teams)$(t).innerHTML='<h2>'+(t==='blue'?'我方':'敌方')+'</h2>'+labels.map(l=>'<div class=stat><small>'+l+'</small><strong></strong><i></i></div>').join('');
 let right=data.homeSide==='right';
@@ -179,47 +191,96 @@ function gameClock(s,recorded){
  return '--:--'
 }
 const events=battleEvents(data.events),points=[...new Set(events.map(e=>e[0]))];
-const summary=document.createElement('p'),counts=new Map();
-root.querySelector('details').append(summary);
-const toast=document.createElement('div');toast.style='min-height:26px;font-size:14px';v.before(toast);
-const desc=e=>(e[1]==='blue'?'我方':'敌方')+(e[2]==='抢龙'?'抢到'+e[3]:' · '+e[2]+' '+e[3]);
 $('notice').textContent='事件优先采用游戏对局倒计时。约表示估算，优先按开战时间校准，未录到计时的旧片按视频结尾倒推。— 表示尚未确认，读数可能滞后。'+(data.warnings||[]).join(' ')+(data.skipped?' 跳过识别 '+data.skipped+' 次':'');
-if(!events.length){
- root.querySelector('details').hidden=true;
- $('prev').hidden=$('next').hidden=true;
+const toast=document.createElement('div');toast.className='alerts';toast.setAttribute('role','status');v.before(toast);
+const desc=e=>(e[1]==='blue'?'我方':'敌方')+(e[2]==='抢龙'?'抢到'+e[3]:' · '+e[2]+' '+e[3]);
+const short=e=>e[2]==='抢龙'?e[3].split(' · ')[0]:e[2]==='倒塔'?'塔 '+e[3].replace(/小塔|座|\s/g,''):e[3];
+function glyph(kind){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+ const path=document.createElementNS(svg.namespaceURI,'path');
+ path.setAttribute('d',kind==='技能'?'M14 2 4 14h7l-1 8 10-13h-7z':kind==='倒塔'?'M4 3h4v4h2V3h4v4h2V3h4v7l-3 3 2 8H5l2-8-3-3zM10 21v-5h4v5':'M3 4l5 3 4-5 4 5 5-3-1 10-8 8-8-8zM7 11l3 2m7-2-3 2');
+ for(const [k,val] of Object.entries({stroke:'currentColor',fill:'none','stroke-width':1.8,'stroke-linejoin':'round','stroke-linecap':'round'}))path.setAttribute(k,val);
+ svg.append(path);return svg
 }
-let selectedEvent=null;
+function cue(e){
+ const box=document.createElement('span'),team=document.createElement('b');
+ box.className='cue '+e[1]+(e[2]==='抢龙'?' dragon':'');
+ team.textContent=e[1]==='blue'?'我方':'敌方';
+ box.append(glyph(e[2]),team,(e[2]==='抢龙'?'抢到':e[2]==='技能'?'使用':'')+short(e));
+ box.title=desc(e);return box
+}
+const list=$('list'),feed=list.parentElement,topbar=document.createElement('div'),tabs=document.createElement('div'),pager=document.createElement('div');
+feed.querySelector('summary').textContent='战场事件 · '+events.length;
+topbar.className='feedtop';tabs.className='tabs';pager.className='pager';
+topbar.append(tabs,feed.querySelector('label'));list.before(topbar);list.after(pager);
+const size=6,counts=new Map(),items=[],dots=[],lines=new Map();
+let filter='全部',page=0,selectedEvent=null,highlight;
+function control(parent,label,fn){
+ const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;parent.append(b);return b
+}
+const previous=control(pager,'上一页',()=>{page--;paint()});
+const pageText=document.createElement('span');pager.append(pageText);
+const following=control(pager,'下一页',()=>{page++;paint()});
+const matches=e=>filter==='全部'||filter===e[2];
+function paint(follow){
+ const visible=events.filter(matches),pages=Math.max(1,Math.ceil(visible.length/size));
+ if(follow&&visible.includes(follow))page=Math.floor(visible.indexOf(follow)/size);
+ page=Math.max(0,Math.min(page,pages-1));pager.hidden=pages<=1;
+ previous.disabled=!page;following.disabled=page>=pages-1;pageText.textContent=(page+1)+' / '+pages;
+ const shown=visible.slice(page*size,page*size+size);
+ items.forEach((b,i)=>{b.hidden=!shown.includes(events[i]);b.classList.toggle('current',events[i]===highlight);dots[i].hidden=!matches(events[i])});
+ for(const b of tabs.children)b.setAttribute('aria-pressed',String(b.dataset.kind===filter))
+}
+for(const kind of ['全部','技能','抢龙','倒塔']){
+ const count=events.filter(e=>kind==='全部'||kind===e[2]).length;
+ if(count)control(tabs,kind+' '+count,()=>{filter=kind;page=0;paint()}).dataset.kind=kind
+}
 function jump(s,target=null){
  selectedEvent=target;
  v.currentTime=offset+Math.min(lengthSec()||Infinity,Math.max(0,s));draw()
 }
+function stamp(b,e){
+ const time=gameClock(e[0],e[4]);b.firstChild.textContent=time;
+ b.title=time+' '+desc(e);b.setAttribute('aria-label',b.title)
+}
 for(const e of events){
  const [s,t,k,n]=e;
  if(k==='技能'){let c=counts.get(n)||[0,0];c[t==='blue'?0:1]++;counts.set(n,c)}
-
- const b=document.createElement('button');b.className='event '+t;b.textContent=gameClock(s,e[4])+'　'+desc(e);b.onclick=()=>jump(s-($('preroll').checked?5:0),e);$('list').append(b);
- const dot=document.createElement('span');dot.className='pin '+t;seek.parentElement.append(dot)
+ const b=control(list,'',()=>jump(s-($('preroll').checked?5:0),e));
+ b.className='event '+t;
+ const team=document.createElement('small'),text=document.createElement('strong');
+ team.textContent=t==='blue'?'我方':'敌方';text.textContent=short(e);
+ b.append(document.createElement('time'),glyph(k),team,text);stamp(b,e);items.push(b);
+ const dot=document.createElement('span');dot.className='pin '+t;seek.parentElement.append(dot);dots.push(dot)
 }
-if(counts.size)summary.textContent='技能次数（我方 / 敌方）　'+Array.from(counts,([n,c])=>n+' '+c.join(' / ')).join('　');
-let last=-1,raf;
+paint();
+if(counts.size){
+ const stats=document.createElement('details'),title=document.createElement('summary'),row=document.createElement('div');
+ stats.className='counts';title.textContent='技能统计 · 我方 / 敌方';
+ for(const [n,c] of counts){const x=document.createElement('span');x.textContent=n+'  '+c.join(' / ');row.append(x)}
+ stats.append(title,row);feed.append(stats)
+}
+if(!events.length){feed.hidden=true;$('prev').hidden=$('next').hidden=true}
+let raf;
 function draw(){
  if(offset&&v.currentTime>=offset+1380&&!v.paused)v.pause();
  const s=position(),d=lengthSec()||68;seek.value=s;$('elapsed').textContent=fmt(s)+' / '+fmt(d);
  $('clock').textContent=gameClock(s);
- const live=events.filter(e=>e[0]<=s&&e[0]>s-4);
- const key=live.map(e=>e.join()).join('|');
- if(key!==toast.dataset.key){toast.dataset.key=key;toast.replaceChildren();for(const e of live){const span=document.createElement('span');span.className=e[1];span.style.color='var(--ink)';span.textContent=desc(e)+'　';toast.append(span)}}
+ const live=events.filter(e=>e[0]<=s&&e[0]>s-4).slice(-2);
+ for(const [e,node] of lines)if(!live.includes(e)){node.remove();lines.delete(e)}
+ for(const e of live)if(!lines.has(e)){const node=cue(e);lines.set(e,node);toast.append(node)}
  const hit=data.changes.filter(e=>e[0]<=s);
  for(const t of teams){
  const a=data.initial[t].slice();for(const [,side,k,n] of hit)if(side===t)a[k]=n;
  $(t).querySelectorAll('.stat').forEach((el,k)=>{el.querySelector('strong').textContent=a[k]==null?'—':k===1?a[k]+' / 9':a[k].toFixed(k===2?1:0)+'%';el.style.setProperty('--w',(k===1?a[k]*100/9:a[k])+'%')})}
  if(selectedEvent&&s>selectedEvent[0]&&events.some(e=>e[0]>selectedEvent[0]&&e[0]<=s))selectedEvent=null;
  const recent=selectedEvent||events.filter(e=>e[0]<=s).at(-1);
- Array.from($('list').children).forEach((el,i)=>el.classList.toggle('current',events[i]===recent))
+ if(highlight!==recent){highlight=recent;paint(recent)}
 }
 function setup(){
  if(offset&&v.currentTime<offset)v.currentTime=offset;
- Array.from($('list').children).forEach((el,i)=>{const e=events[i];el.textContent=gameClock(e[0],e[4])+'　'+desc(e)});
+ items.forEach((b,i)=>stamp(b,events[i]));
  seek.max=lengthSec();root.querySelectorAll('.pin').forEach((e,i)=>e.style.left=100*events[i][0]/lengthSec()+'%');draw()}
 function tick(){if(!v.isConnected)return;draw();if(!v.paused)raf=requestAnimationFrame(tick)}
 v.onerror=()=>$('notice').textContent='视频无法解码，请尝试用新版浏览器打开。';v.onloadedmetadata=setup;if(v.readyState)setup();draw();v.onseeked=v.ontimeupdate=draw;

@@ -24,6 +24,7 @@ function inferredPosition(p){
  if(Math.max(siege,combat)<1000000)return '未判定';
  if(siege>=1.25*combat)return '进攻';
  if(combat>=1.25*siege)return '防守';
+ if(p.tower>3000000)return '进攻';
  return '未判定'
 }
 const sideOf=p=>squadNames[p.squad]?groupOf(p.squad).slice(0,2):inferredPosition(p);
@@ -149,7 +150,7 @@ function jobView(){
  const count=d?same.filter(x=>x.duty===d).length:same.length;
  return count?`<button data-duty="${d}" aria-pressed="${d?peerDuties.has(d):!peerDuties.size}">${d||'全部'} ${count}</button>`:''
  }).join('')}</div></div>`;
- const hint=same.some(x=>!squadNames[x.p.squad])?'<div class="foot">无排班时按伤害推断攻防。建筑伤害加破塔卸甲与人伤加人伤卸甲相比，较高项至少 100 万且领先至少 25% 才归类。治疗和证据不足者保留未判定，保镖仅按排班识别。</div>':'';
+ const hint=same.some(x=>!squadNames[x.p.squad])?'<div class="foot">无排班时按伤害推断攻防。建筑伤害加破塔卸甲与人伤加人伤卸甲相比，较高项至少 100 万且领先至少 25% 时按较高项归类。仍无法判定时，建筑伤害超过 300 万（不含破塔卸甲）计为进攻。治疗和证据不足者保留未判定，保镖仅按排班识别。</div>':'';
  const ctxs=new Map(groups.map(g=>[g,context(g.players)]));
  const ranks=jobs.map(j=>groups.map(g=>{
  const ls=entries.filter(x=>x.g===g&&role(x.p)===j).map(x=>x.p);

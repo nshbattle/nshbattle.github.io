@@ -77,8 +77,10 @@ async function traffic(env,kind,cf={},offset=0,visitor="",event="",at=Date.now()
  return reply({hours,places:places.slice(0,100),more:places.length>100})
 }
 // Videos use immutable chunks. Only committed sessions are readable.
-const block=524288,budget=256*1048576;
+const block=524288;
+function filmKey(id,i){return `replays/${id}/${i}`};
 async function archive(request,env,u,admin=false,digest=''){
+ const bucket=env.FILMS,budget=bucket?9000000000:256*1048576;
  const pub=request.method==='GET',param=k=>u.searchParams.get(k)||'',op=param('op'),match=param('match'),id=param('id'),i=Number(param('part'));
  const db=env.DB.withSession('first-primary'),q=(s,...a)=>a.length?db.prepare(s).bind(...a):db.prepare(s);
  const h={...headers,...(pub?{'Access-Control-Allow-Origin':origin}:{})};
@@ -101,7 +103,7 @@ async function archive(request,env,u,admin=false,digest=''){
    return (await r.json()).matches.map(m=>[m.path,(root==='data'?'公开约战':'正式联赛')+' · '+m.file])
   }))).flat();
   const priv=(await q('SELECT id,file FROM reports ORDER BY file DESC').all()).results;
-  return send({fixtures:fixtures.concat(priv.map(r=>['private:'+r.id,'私密 · '+r.file])),films:(await q('SELECT id,fixture,bytes,ready FROM films').all()).results,budget,block})
+  return send({fixtures:fixtures.concat(priv.map(r=>['private:'+r.id,'私密 · '+r.file])),films:(await q('SELECT id,fixture,bytes,ready FROM films').all()).results,budget,block,r2:!!bucket})
  }
  if(op==='meta'){
   if(!await q("SELECT name FROM sqlite_master WHERE name='films'").first())return send(null);
@@ -119,18 +121,33 @@ async function archive(request,env,u,admin=false,digest=''){
   if(+request.headers.get('content-length')>450000)return send({},413);
   const {bytes,data}=await request.json();
   if(!Number.isSafeInteger(bytes)||bytes<32||bytes>90*1048576||!data?.initial||!['changes','events','clock'].every(k=>Array.isArray(data[k])))return send({},400);
-  const uid=crypto.randomUUID();
+  const uid=(bucket?"r2-":"")+crypto.randomUUID();
   const ok=await q('INSERT OR IGNORE INTO films(id,fixture,bytes,info) SELECT ?,?,?,? WHERE (SELECT COALESCE(SUM(bytes),0) FROM films)+?<=? RETURNING id',uid,match,bytes,JSON.stringify(data),bytes,budget).first();
   return ok?send(ok):send({},409)
  }
- if(!/^[a-f0-9-]{36}$/.test(id))return deny();
+ if(!/^(?:r2-)?[a-f0-9-]{36}$/.test(id))return deny();
+ const remote=id.startsWith('r2-');
+ if(remote&&!bucket)return send({},503);
  if(op==='chunk'&&Number.isSafeInteger(i)&&i>=0){
   const row=await q('SELECT body FROM pieces JOIN films ON films.id=pieces.film WHERE film=? AND part=? AND fixture=? AND ready=1',id,i,match).first();
   if(!row)return send({},404);
+  if(remote){
+   const obj=await bucket.get(filmKey(id,i));
+   if(!obj)return send({},503);
+   const bytes=new Uint8Array(await obj.arrayBuffer());
+   let raw='';
+   for(let j=0;j<bytes.length;j+=16384)raw+=String.fromCharCode(...bytes.subarray(j,j+16384));
+   return new Response(btoa(raw),{headers:{...h,'Content-Type':'application/octet-stream'}})
+  }
   return new Response(row.body,{headers:{...h,'Content-Type':'application/octet-stream'}})
  }
  if(!admin)return deny();
  if(op==='remove'){
+  if(remote){
+   const item=await q('UPDATE films SET ready=-1 WHERE id=? AND fixture=? RETURNING bytes',id,match).first();
+   if(!item)return send({},404);
+   await bucket.delete(Array.from({length:Math.ceil(item.bytes/block)},(_,j)=>filmKey(id,j)))
+  }
   await db.batch([q('DELETE FROM pieces WHERE film=? AND EXISTS(SELECT 1 FROM films WHERE id=? AND fixture=?)',id,id,match),q('DELETE FROM films WHERE id=? AND fixture=?',id,match)]);
   return send({ok:true})
  }
@@ -141,11 +158,23 @@ async function archive(request,env,u,admin=false,digest=''){
   if(!Number.isSafeInteger(i)||i<0||size<=0||Number(request.headers.get('content-length'))!==4*Math.ceil(size/3))return send({},413);
   const body=await request.text();
   if(body.length!==4*Math.ceil(size/3)||(!i&&atob(body.slice(0,16)).slice(4,8)!=='ftyp'))return send({},400);
+  if(remote){
+   const raw=atob(body);
+   if(raw.length!==size)return send({},400);
+   const key=filmKey(id,i);
+   await bucket.put(key,Uint8Array.from(raw,c=>c.charCodeAt(0)),{onlyIf:{etagDoesNotMatch:'*'}});
+   const saved=await q("INSERT OR IGNORE INTO pieces(film,part,body) SELECT ?,?,'' WHERE EXISTS(SELECT 1 FROM films WHERE id=? AND ready=0)",id,i,id).run();
+   if(!saved.meta.changes){
+    const state=await q('SELECT ready FROM films WHERE id=?',id).first();
+    if(!state||state.ready<0){await bucket.delete(key);return send({},409)}
+   }
+   return send({ok:true})
+  }
   await q('INSERT OR IGNORE INTO pieces(film,part,body) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM films WHERE id=? AND ready=0)',id,i,body,id).run();
   return send({ok:true})
  }
  if(op==='finish'){
-  const ok=await q('UPDATE films SET ready=1 WHERE id=? AND (SELECT COUNT(*) FROM pieces WHERE film=?)=? RETURNING id',id,id,Math.ceil(row.bytes/block)).first();
+  const ok=await q('UPDATE films SET ready=1 WHERE id=? AND ready=0 AND (SELECT COUNT(*) FROM pieces WHERE film=?)=? RETURNING id',id,id,Math.ceil(row.bytes/block)).first();
   return ok?send(ok):send({},409)
  }
  return deny()

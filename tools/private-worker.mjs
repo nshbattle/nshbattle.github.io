@@ -39,23 +39,36 @@ function reply(data,status=200){return Response.json(data,{status,headers})}
 function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 const hash=async s=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));
-async function traffic(env,kind,cf={},offset=0,visitor=""){
- const db=env.DB.withSession('first-primary'),hour=Math.floor(Date.now()/3600000);
- const cutoff=hour-719,minute=Math.floor(Date.now()/60000);
+async function traffic(env,kind,cf={},offset=0,visitor="",event="",at=Date.now()){
+ const db=env.DB.withSession('first-primary'),hour=Math.floor(at/3600000);
+ const cutoff=Math.floor(Date.now()/3600000)-719,minute=Math.floor(at/60000),nowMinute=Math.floor(Date.now()/60000);
  const queries=[
   db.prepare('CREATE TABLE IF NOT EXISTS traffic_hours (hour INTEGER PRIMARY KEY,fresh INTEGER NOT NULL,back INTEGER NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS traffic_places (minute INTEGER, country TEXT, region TEXT, city TEXT, fresh INTEGER NOT NULL, back INTEGER NOT NULL, PRIMARY KEY(minute,country,region,city))'),
   db.prepare('CREATE TABLE IF NOT EXISTS traffic_codes (minute INTEGER, visitor TEXT, country TEXT, region TEXT, city TEXT, fresh INTEGER, back INTEGER, PRIMARY KEY(minute,visitor))'),
-  db.prepare('DELETE FROM traffic_codes WHERE minute<?').bind(minute-43199),
-  db.prepare('DELETE FROM traffic_places WHERE minute<?').bind(minute-43199),
+  db.prepare('DELETE FROM traffic_codes WHERE minute<?').bind(nowMinute-43199),
+  db.prepare('DELETE FROM traffic_places WHERE minute<?').bind(nowMinute-43199),
   db.prepare('DELETE FROM traffic_hours WHERE hour<?').bind(cutoff)
  ];
- if(kind)queries.push(db.prepare('INSERT INTO traffic_hours(hour,fresh,back) VALUES(?,?,?) ON CONFLICT(hour) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back').bind(hour,Number(kind==='new'),Number(kind==='back')));
+ if(event){
+  queries.push(db.prepare('CREATE TABLE IF NOT EXISTS visit_receipts (id TEXT PRIMARY KEY, expires INTEGER NOT NULL)'),
+   db.prepare('CREATE INDEX IF NOT EXISTS receipt_expiry ON visit_receipts(expires)'),
+   db.prepare('DELETE FROM visit_receipts WHERE expires<?').bind(nowMinute));
+ }
+ function write(sql,...args){
+  if(event){
+   sql=sql.replace(/VALUES\(([^)]+)\) ON CONFLICT/,'SELECT $1 WHERE NOT EXISTS (SELECT 1 FROM visit_receipts WHERE id=?) ON CONFLICT');
+   args.push(event);
+  }
+  return db.prepare(sql).bind(...args);
+ }
+ if(kind)queries.push(write('INSERT INTO traffic_hours(hour,fresh,back) VALUES(?,?,?) ON CONFLICT(hour) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back',hour,Number(kind==='new'),Number(kind==='back')));
  if(kind){
   const place=[cf.country,cf.region,cf.city].map(s=>typeof s==='string'?s.trim().slice(0,80):'');
-  if(visitor)queries.push(db.prepare('INSERT INTO traffic_codes VALUES(?,?,?,?,?,?,?) ON CONFLICT(minute,visitor) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back').bind(minute,visitor,...place,Number(kind==='new'),Number(kind==='back')));
+  if(visitor)queries.push(write('INSERT INTO traffic_codes VALUES(?,?,?,?,?,?,?) ON CONFLICT(minute,visitor) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back',minute,visitor,...place,Number(kind==='new'),Number(kind==='back')));
   else queries.push(db.prepare('INSERT INTO traffic_places VALUES(?,?,?,?,?,?) ON CONFLICT(minute,country,region,city) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back').bind(minute,...place,Number(kind==='new'),Number(kind==='back')));
  }
+ if(event)queries.push(db.prepare('INSERT OR IGNORE INTO visit_receipts VALUES(?,?)').bind(event,nowMinute+1441));
  await db.batch(queries);
  if(kind)return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Origin':origin}});
  const hours=(await db.prepare('SELECT hour,fresh,back FROM traffic_hours WHERE hour>=? ORDER BY hour DESC').bind(cutoff).all()).results;
@@ -150,6 +163,19 @@ async function handle(request,env){
   return new Response(body,{headers:{...headers,'Content-Type':page?'text/html;charset=utf-8':u.pathname.endsWith('.css')?'text/css':'application/javascript'}})
  }
  const deny=()=>reply({},403);
+ if(request.method==='POST'&&u.pathname==='/visit-v3'){
+  if(request.headers.get('Origin')!==origin||Number(request.headers.get('Content-Length'))>128)return deny();
+  const body=await request.text();
+  if(body==='check'){
+   await env.DB.prepare('SELECT 1').first();
+   return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Origin':origin}});
+  }
+  const match=/^([a-f0-9]{12})[|]([a-f0-9]{24})[|](new|back)[|]([0-9]{13})$/.exec(body);
+  if(!match)return deny();
+  const [,code,event,kind,stamp]=match,now=Date.now();
+  const at=Math.min(now,Math.max(now-86400000,Number(stamp)));
+  return traffic(env,kind,request.cf||{},0,code,event,at)
+ }
  if(request.method==='POST'&&u.pathname==='/visit'){
   if(request.headers.get('Origin')!==origin||!['new','back'].includes(u.searchParams.get('kind'))||Number(request.headers.get('Content-Length'))>12)return deny();
   const code=request.body?await request.text():'';

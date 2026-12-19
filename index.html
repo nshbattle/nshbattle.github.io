@@ -67,26 +67,68 @@ html.pick{min-height:100%;background:radial-gradient(ellipse at 32% 6%,#cce3ff,t
 </script>
 <script>
 (()=>{
- async function countVisit(){
-  if(document.visibilityState!=='visible')return;
-  document.removeEventListener('visibilitychange',countVisit);
-  try{
-   const key='nsh-confirmed-open-v2',now=Date.now(),last=Number(localStorage.getItem(key));
-   if(last>0&&now>=last&&now-last<1800000){localStorage.setItem(key,String(now));return}
-   const kind=last>0&&now>=last&&now-last<2592000000?'back':'new';
-   let visitor=localStorage.getItem('nsh-visit-code');
-   if(kind==='new'||!/^[0-9a-f]{12}$/.test(visitor||'')){
-    visitor=crypto.randomUUID().replaceAll('-','').slice(0,12);
-    localStorage.setItem('nsh-visit-code',visitor);
-   }
-   const response=await fetch('https://nshbattle-private.nsh-b0aaea5b.workers.dev/visit?kind='+kind,{body:visitor,method:'POST',mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,redirect:'error'});
-   if(response.status===204)localStorage.setItem(key,String(now));
-  }catch{}
+ const endpoint='https://nshbattle-private.nsh-b0aaea5b.workers.dev/visit-v3';
+ const memory=new Map(),lastKey='nsh-confirmed-open-v2',idKey='nsh-visit-code',queueKey='nsh-pending-v3';
+ function read(k){try{return localStorage.getItem(k)}catch{return memory.get(k)}}
+ function save(k,v){memory.set(k,v);try{localStorage.setItem(k,v);return true}catch{return false}}
+ function hex(n){return Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('')}
+ function pending(){
+  try{return JSON.parse(read(queueKey)||'[]').filter(x=>typeof x==='string'&&/^[a-f0-9]{12}[|][a-f0-9]{24}[|](new|back)[|][0-9]{13}$/.test(x)&&Math.abs(Date.now()-Number(x.slice(-13)))<86400000)}catch{return []}
  }
- document.addEventListener('visibilitychange',countVisit);
- countVisit();
+ async function send(body){
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),9000);
+  try{
+   const r=await fetch(endpoint,{body,method:'POST',mode:'cors',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,redirect:'error',signal:controller.signal});
+   return r.status===204
+  }catch{return false}finally{clearTimeout(timer)}
+ }
+ if(new URLSearchParams(location.search).get('check')==='visit'){
+  const box=document.createElement('dialog'),msg=document.createElement('p'),btn=document.createElement('button'),home=document.createElement('a');
+  box.style.cssText='width:min(90vw,410px);padding:25px;border:0;border-radius:18px;color:#213653;line-height:1.7;box-shadow:0 15px 80px #1234';
+  box.innerHTML='<strong>访问统计连接检测</strong>';
+  btn.textContent='重新检测';home.href='/';home.textContent='返回首页';home.style.marginLeft='22px';
+  box.append(msg,btn,home);document.body.append(box);box.showModal();
+  btn.onclick=async()=>{
+   btn.disabled=true;msg.textContent='正在连接统计服务…';
+   const ok=await send('check');
+   msg.textContent=(ok?'统计服务连接正常。':'当前网络未能连接统计服务，可能漏记访问。')+(pending().length?' 本机有 '+pending().length+' 条待补报。':'')+' 本次检测不计入访问量。';
+   btn.disabled=false
+  };btn.click();return
+ }
+ let started=false,busy=false,timer,attempt=0;
+ function locked(fn){return navigator.locks?navigator.locks.request('nsh-visit',fn):Promise.resolve(fn())}
+ async function flush(){
+  if(busy||!started)return;
+  busy=true;clearTimeout(timer);
+  try{
+   for(const body of pending()){
+    if(!await send(body))break;
+    await locked(()=>save(queueKey,JSON.stringify(pending().filter(x=>x!==body))))
+   }
+  }finally{
+   busy=false;
+   if(pending().length&&attempt<6)timer=setTimeout(flush,[3000,10000,30000,90000,300000,900000][attempt++])
+  }
+ }
+ async function visible(){
+  if(document.visibilityState!=='visible')return;
+  if(started)return flush();
+  started=true;
+  await locked(()=>{
+   const now=Date.now(),last=Number(read(lastKey)),gap=now-last;
+   if(!last||gap<0||gap>=1800000){
+    let id=read(idKey);
+    const fresh=!last||gap<0||gap>=2592000000||!/^[0-9a-f]{12}$/.test(id||'');
+    if(fresh){id=hex(6);save(idKey,id)}
+    const body=[id,hex(12),fresh?'new':'back',now].join('|');
+    if(!save(queueKey,JSON.stringify([...pending(),body].slice(-48)))&&!pending().includes(body)){send(body);return}
+   }
+   save(lastKey,String(now))
+  });
+  flush()
+ }
+ document.addEventListener('visibilitychange',visible);
+ window.addEventListener('online',()=>{attempt=0;flush()});
+ visible()
 })();
 </script></body></html>
-
-
-

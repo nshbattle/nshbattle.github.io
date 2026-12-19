@@ -103,7 +103,7 @@ const privateArchive=(()=>{
    function place({country,region,city}){
     let label=country;
     try{label=new Intl.DisplayNames(['zh-CN'],{type:'region'}).of(country)}catch{}
-    return [...new Set([country==='CN'&&(region||city)?'':label,region,city].filter(Boolean).map(x=>Object.hasOwn(names,x)?names[x]:x))].join(' · ')||'未知地区'
+    return [...new Set([country==='CN'?'中国':label,region,city].filter(Boolean).map(x=>Object.hasOwn(names,x)?names[x]:x))].join(' · ')||'未知地区'
    }
    let visitor='',trafficVersion=0;
    async function visits(append){

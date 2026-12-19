@@ -24,7 +24,7 @@ html.pick{min-height:100%;background:radial-gradient(ellipse at 32% 6%,#cce3ff,t
  const dialog=document.getElementById('chooseBattle'),rows=document.getElementById('pickRows'),tabs=dialog.querySelectorAll('button');
  const arena=new URLSearchParams(location.search).get('arena');
  if(location.hash.startsWith('#view=')||['guild','official'].includes(arena)){
-  for(const url of ['assets/replay.js?v=film1','assets/review.js?v=20261219-layout1-cross300','assets/app-v2.js?v=dutyicons1-cross']){
+  for(const url of ['assets/replay.js?v=film1','assets/review.js?v=20261219-layout1-cross300','assets/app-v2.js?v=dutyrow1']){
    const script=document.createElement('script');script.async=false;script.src=url;
    script.onerror=()=>document.getElementById('view').textContent='战报加载失败，请刷新重试。';
    document.body.append(script)

@@ -672,3 +672,21 @@ td.support-key,.duty-key span:last-child{--role-wash:#eefaf6;--tint:#05ad8317;--
  box-shadow:inset 0 0 0 999px var(--tint);
  font-weight:600;font-variant-numeric:tabular-nums
 }
+
+@media screen {
+ body .squads{zoom:1;grid-template-columns:repeat(auto-fit,minmax(min(100%,850px),1fr))}
+ body .squads .panel{min-width:0;container-type:inline-size}
+ body .squads .honors div{flex-wrap:wrap;overflow:visible;padding:3px 0}
+ @container (min-width:820px){
+ body .squads .scroll table.player-table{width:100%;min-width:0; font-size:clamp(11px,1.29cqw,14px)}
+ body .squads .player-table :is(th,td){padding-inline:2px;height:36px}
+ body .squads .player-table th{font-size:clamp(10px,1.21cqw,13px)}
+ body .squads .player-table th:first-child{width:12%}
+ body .squads .player-table th:nth-child(2){width:8%}
+ body .squads .player-table th:nth-child(3){width:7%}
+ body .squads .player-table th:nth-child(4){width:6%}
+ body .squads .player-table th:is(:nth-child(5),:nth-child(6),:nth-child(13),:nth-child(15)){width:4%}
+ body .squads .player-table th:nth-child(14){width:7%}
+ body .squads .player-table .player-link{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+ }
+}

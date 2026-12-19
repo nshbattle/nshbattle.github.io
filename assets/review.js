@@ -288,7 +288,16 @@ function applyFields(){
 function afterView(){
 
  savePref('view',currentState());
- $('fieldBtn').hidden=!([0,1,2,3,5].includes(tab));
+ $('fieldBtn').hidden=![0,1,2,3].includes(tab);
+ if(tab===5){
+  const heading=document.querySelector?.('#versusRank > h2');
+  if(heading&&!heading.querySelector('[data-action="fields"]')){
+   heading.style.display='flex';
+   heading.style.alignItems='center';
+   heading.style.flexWrap='wrap';
+   heading.insertAdjacentHTML('beforeend','<button type="button" data-action="fields" style="margin-left:auto;font-size:13px;font-weight:500">显示字段</button>');
+  }
+ }
  $('starBtn').textContent='★ 关注'+(stars.size?' '+stars.size:'');
  applyFields();
  if(tab===3||tab===2)$('view').insertAdjacentHTML('beforeend',contribution(selected(),tab===3));

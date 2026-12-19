@@ -104,25 +104,37 @@ const privateArchive=(()=>{
     try{label=new Intl.DisplayNames(['zh-CN'],{type:'region'}).of(country)}catch{}
     return [...new Set([country==='CN'&&(region||city)?'':label,region,city].filter(Boolean).map(x=>Object.hasOwn(names,x)?names[x]:x))].join(' · ')||'未知地区'
    }
+   let visitor='',trafficVersion=0;
    async function visits(append){
+    const version=++trafficVersion;
+    node('trafficClear').hidden=!visitor;
     const status=node('trafficStatus'),body=node('trafficBody'),next=node('trafficMore');
     if(!append){body.replaceChildren();next.hidden=true}
     status.textContent='正在读取…';
     try{
-     const {hours,places=[],more}=await api('traffic',{id:body.rows.length});
+     const {hours,places=[],more}=await api('traffic',{id:body.rows.length,visitor});if(version!==trafficVersion)return;
      const stamp=m=>new Date((m+480)*60000).toISOString().slice(0,16).replace('T',' ');
      const today=stamp(Math.floor(Date.now()/60000)).slice(0,10);
      let total=0,again=0;
      for(const h of hours)if(stamp(h.hour*60).startsWith(today)){total+=h.fresh+h.back;again+=h.back}
      for(const v of places){
       const row=body.insertRow();
-      for(const value of [stamp(v.minute),place(v),v.fresh,v.back,v.fresh+v.back])row.insertCell().textContent=value;
+      row.insertCell().textContent=stamp(v.minute);
+      const cell=row.insertCell();
+      if(v.visitor){
+       const link=document.createElement('button');
+       link.textContent=v.visitor.toUpperCase();
+       link.onclick=()=>{visitor=v.visitor;visits(false)};
+       cell.append(link);
+      }else cell.textContent='—';
+      for(const value of [place(v),v.fresh,v.back,v.fresh+v.back])row.insertCell().textContent=value;
      }
      next.hidden=!more;
-     status.textContent='今日访问 '+total+' 次 · 其中回访 '+again+' 次'+(body.rows.length?'':' · 暂无地区记录');
+     status.textContent='全站今日访问 '+total+' 次 · 其中回访 '+again+' 次'+(body.rows.length?'':' · 暂无地区记录');
     }catch{status.textContent='暂时无法读取统计，请稍后刷新。'}
    }
    action('trafficRefresh',()=>visits(false));
+   action('trafficClear',()=>{visitor='';return visits(false)});
    action('trafficMore',()=>visits(true));
    action('unlock',async()=>{
     key=node('key').value.trim();node('key').value='';

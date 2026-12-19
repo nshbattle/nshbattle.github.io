@@ -9,7 +9,12 @@
    localStorage.setItem(key,String(now));
    if(last>0&&now>=last&&now-last<1800000)return;
    const kind=last>0&&now>=last&&now-last<2592000000?'back':'new';
-   fetch('https://nshbattle-private.nsh-b0aaea5b.workers.dev/visit?kind='+kind,{method:'POST',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,redirect:'error'}).catch(()=>{});
+   let visitor=localStorage.getItem('nsh-visit-code');
+   if(kind==='new'||!/^[0-9a-f]{12}$/.test(visitor||'')){
+    visitor=crypto.randomUUID().replaceAll('-','').slice(0,12);
+    localStorage.setItem('nsh-visit-code',visitor);
+   }
+   fetch('https://nshbattle-private.nsh-b0aaea5b.workers.dev/visit?kind='+kind,{body:visitor,method:'POST',mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,redirect:'error'}).catch(()=>{});
   }catch{}
  }
  document.addEventListener('visibilitychange',countVisit);

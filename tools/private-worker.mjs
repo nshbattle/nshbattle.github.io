@@ -39,24 +39,28 @@ function reply(data,status=200){return Response.json(data,{status,headers})}
 function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 const hash=async s=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));
-async function traffic(env,kind,cf={},offset=0){
+async function traffic(env,kind,cf={},offset=0,visitor=""){
  const db=env.DB.withSession('first-primary'),hour=Math.floor(Date.now()/3600000);
  const cutoff=hour-719,minute=Math.floor(Date.now()/60000);
  const queries=[
   db.prepare('CREATE TABLE IF NOT EXISTS traffic_hours (hour INTEGER PRIMARY KEY,fresh INTEGER NOT NULL,back INTEGER NOT NULL)'),
   db.prepare('CREATE TABLE IF NOT EXISTS traffic_places (minute INTEGER, country TEXT, region TEXT, city TEXT, fresh INTEGER NOT NULL, back INTEGER NOT NULL, PRIMARY KEY(minute,country,region,city))'),
+  db.prepare('CREATE TABLE IF NOT EXISTS traffic_codes (minute INTEGER, visitor TEXT, country TEXT, region TEXT, city TEXT, fresh INTEGER, back INTEGER, PRIMARY KEY(minute,visitor))'),
+  db.prepare('DELETE FROM traffic_codes WHERE minute<?').bind(minute-43199),
   db.prepare('DELETE FROM traffic_places WHERE minute<?').bind(minute-43199),
   db.prepare('DELETE FROM traffic_hours WHERE hour<?').bind(cutoff)
  ];
  if(kind)queries.push(db.prepare('INSERT INTO traffic_hours(hour,fresh,back) VALUES(?,?,?) ON CONFLICT(hour) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back').bind(hour,Number(kind==='new'),Number(kind==='back')));
  if(kind){
   const place=[cf.country,cf.region,cf.city].map(s=>typeof s==='string'?s.trim().slice(0,80):'');
-  queries.push(db.prepare('INSERT INTO traffic_places VALUES(?,?,?,?,?,?) ON CONFLICT(minute,country,region,city) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back').bind(minute,...place,Number(kind==='new'),Number(kind==='back')));
+  if(visitor)queries.push(db.prepare('INSERT INTO traffic_codes VALUES(?,?,?,?,?,?,?) ON CONFLICT(minute,visitor) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back').bind(minute,visitor,...place,Number(kind==='new'),Number(kind==='back')));
+  else queries.push(db.prepare('INSERT INTO traffic_places VALUES(?,?,?,?,?,?) ON CONFLICT(minute,country,region,city) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back').bind(minute,...place,Number(kind==='new'),Number(kind==='back')));
  }
  await db.batch(queries);
  if(kind)return new Response(null,{status:204,headers});
  const hours=(await db.prepare('SELECT hour,fresh,back FROM traffic_hours WHERE hour>=? ORDER BY hour DESC').bind(cutoff).all()).results;
- const places=(await db.prepare('SELECT * FROM traffic_places WHERE minute>=? ORDER BY minute DESC,country,region,city LIMIT 101 OFFSET ?').bind(minute-43199,offset).all()).results;
+ const source=visitor?'SELECT * FROM traffic_codes WHERE visitor=?':"SELECT * FROM traffic_codes UNION ALL SELECT minute,'' AS visitor,country,region,city,fresh,back FROM traffic_places";
+ const places=(await db.prepare('SELECT * FROM ('+source+') WHERE minute>=? ORDER BY minute DESC,visitor,country,region,city LIMIT 101 OFFSET ?').bind(...(visitor?[visitor]:[]),minute-43199,offset).all()).results;
  return reply({hours,places:places.slice(0,100),more:places.length>100})
 }
 async function handle(request,env){
@@ -71,8 +75,10 @@ async function handle(request,env){
  }
  const deny=()=>reply({},403);
  if(request.method==='POST'&&u.pathname==='/visit'){
-  if(request.headers.get('Origin')!==origin||!['new','back'].includes(u.searchParams.get('kind'))||request.body!==null)return deny();
-  return traffic(env,u.searchParams.get('kind'),request.cf||{})
+  if(request.headers.get('Origin')!==origin||!['new','back'].includes(u.searchParams.get('kind'))||Number(request.headers.get('Content-Length'))>12)return deny();
+  const code=request.body?await request.text():'';
+  if(code&&!/^[0-9a-f]{12}$/.test(code))return deny();
+  return traffic(env,u.searchParams.get('kind'),request.cf||{},0,code)
  }
  if(request.method!=='POST'||u.pathname!=='/api'||request.headers.get('Origin')!==u.origin||request.headers.get('Content-Type')!=='application/json')return deny();
  const auth=request.headers.get('Authorization')||'';
@@ -82,12 +88,12 @@ async function handle(request,env){
  const admin=diff===0;
  if(!admin&&!/^[a-f0-9]{64}$/.test(token))return deny();
  if(+request.headers.get('Content-Length')>500000)return reply({},413);
- const {op,inputs,ids,days,id}=await request.json();
+ const {op,inputs,ids,days,id,visitor}=await request.json();
  if(!admin&&op!=='shared')return deny();
  const db=env.DB.withSession('first-primary');
  const sql=(s,...args)=>args.length?db.prepare(s).bind(...args):db.prepare(s);
  const all=async stmt=>(await stmt.all()).results;
- if(admin&&op==='traffic')return traffic(env,null,{},Number.isSafeInteger(id)&&id>=0?id:0);
+ if(admin&&op==='traffic')return traffic(env,null,{},Number.isSafeInteger(id)&&id>=0?id:0,typeof visitor==='string'&&/^[0-9a-f]{12}$/.test(visitor)?visitor:'');
  if(admin&&op==='list'){
   await db.batch([sql('CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY,file TEXT UNIQUE,body TEXT NOT NULL)'),sql('CREATE TABLE IF NOT EXISTS grants (id TEXT PRIMARY KEY,digest TEXT UNIQUE,ids TEXT NOT NULL,until INTEGER NOT NULL)')]);
   const reports=await all(sql('SELECT id,file FROM reports ORDER BY file DESC'));

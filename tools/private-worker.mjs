@@ -63,6 +63,52 @@ async function traffic(env,kind,cf={},offset=0,visitor=""){
  const places=(await db.prepare('SELECT * FROM ('+source+') WHERE minute>=? ORDER BY minute DESC,visitor,country,region,city LIMIT 101 OFFSET ?').bind(...(visitor?[visitor]:[]),minute-43199,offset).all()).results;
  return reply({hours,places:places.slice(0,100),more:places.length>100})
 }
+const retention=90*86400000;
+async function videos(env){
+ const db=env.DB.withSession('first-primary');
+ await db.prepare("CREATE TABLE IF NOT EXISTS video_archive(id TEXT PRIMARY KEY,title TEXT,bytes INTEGER,created INTEGER,expires INTEGER,state TEXT)").run();
+ return (sql,...vals)=>db.prepare(sql).bind(...vals)
+}
+async function dropVideo(env,q,id,now){
+ const row=await q("UPDATE video_archive SET state='removing' WHERE id=? AND (state='removing' OR (state='ready' AND (?=0 OR expires<=?))) RETURNING id",id,now,now).first();
+ if(!row)return false;
+ await env.VIDEOS.delete('replays/'+id);
+ await q("DELETE FROM video_archive WHERE id=? AND state='removing'",id).run();
+ return true
+}
+async function cleanVideos(env){
+ if(!env.VIDEOS)return;
+ const q=await videos(env),now=Date.now();
+ const {results}=await q("SELECT id FROM video_archive WHERE state='removing' OR (state='ready' AND expires<=?) ORDER BY expires LIMIT 64",now).all();
+ for(const {id} of results)await dropVideo(env,q,id,now)
+}
+async function archive(env,request,u){
+ if(!env.VIDEOS)return reply({error:'unbound'},503);
+ const q=await videos(env),op=u.searchParams.get('op'),id=u.searchParams.get('id'),now=Date.now();
+ if(op==='list')return reply((await q("SELECT * FROM video_archive WHERE state IN (?,?) ORDER BY created DESC",'ready','removing').all()).results);
+ if(op==='upload'){
+  const bytes=Number(request.headers.get('Content-Length')),title=(u.searchParams.get('title')||'').trim();
+  if(!Number.isSafeInteger(bytes)||bytes<1||bytes>90*1024*1024||!title||title.length>180||!request.body)return reply({},413);
+  const uid=crypto.randomUUID(),path='replays/'+uid;
+  await env.VIDEOS.put(path,request.body,{httpMetadata:{contentType:'application/octet-stream'}});
+  try{await q("INSERT INTO video_archive VALUES(?,?,?,?,?,'ready')",uid,title,bytes,now,now+retention).run()}
+  catch(err){await env.VIDEOS.delete(path);throw err}
+  return reply({id:uid})
+ }
+ if(!/^[a-f0-9-]{36}$/.test(id||''))return reply({},400);
+ if(op==='delete')return reply({ok:await dropVideo(env,q,id,0)});
+ if(op==='keep'||op==='resume'){
+  await q("UPDATE video_archive SET expires=? WHERE id=? AND state='ready'",op==='keep'?null:now+retention,id).run();
+  return reply({ok:true})
+ }
+ if(op==='download'){
+  if(!await q("SELECT id FROM video_archive WHERE id=? AND state='ready'",id).first())return reply({},404);
+  const obj=await env.VIDEOS.get('replays/'+id);
+  if(!obj)return reply({},404);
+  return new Response(obj.body,{headers:{...headers,'Content-Type':'application/octet-stream','Content-Disposition':'attachment'}})
+ }
+ return reply({},400)
+}
 async function handle(request,env){
  const u=new URL(request.url);
  if(request.method==='GET'){
@@ -80,12 +126,13 @@ async function handle(request,env){
   if(code&&!/^[0-9a-f]{12}$/.test(code))return deny();
   return traffic(env,u.searchParams.get('kind'),request.cf||{},0,code)
  }
- if(request.method!=='POST'||u.pathname!=='/api'||request.headers.get('Origin')!==u.origin||request.headers.get('Content-Type')!=='application/json')return deny();
+ if(request.method!=='POST'||!['/api','/videos'].includes(u.pathname)||request.headers.get('Origin')!==u.origin||request.headers.get('Content-Type')!==(u.pathname==='/videos'?'application/octet-stream':'application/json'))return deny();
  const auth=request.headers.get('Authorization')||'';
  if(!auth.startsWith('Bearer ')||auth.length>300||!env.DB||!env.ADMIN_KEY||env.ADMIN_KEY.length<32)return deny();
  const token=auth.slice(7),digest=await hash(token),secret=await hash(env.ADMIN_KEY);
  let diff=0;for(let i=0;i<64;i++)diff|=digest.charCodeAt(i)^secret.charCodeAt(i);
  const admin=diff===0;
+ if(u.pathname==='/videos')return admin?archive(env,request,u):deny();
  if(!admin&&!/^[a-f0-9]{64}$/.test(token))return deny();
  if(+request.headers.get('Content-Length')>500000)return reply({},413);
  const {op,inputs,ids,days,id,visitor}=await request.json();
@@ -128,4 +175,4 @@ async function handle(request,env){
  }
  return reply(rows.map(r=>JSON.parse(r.body)))
 }
-export default {async fetch(request,env){try{return await handle(request,env)}catch{return reply({},400)}}};
+export default {async scheduled(event,env){await cleanVideos(env)},async fetch(request,env){try{return await handle(request,env)}catch{return reply({},400)}}};

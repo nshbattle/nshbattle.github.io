@@ -28,8 +28,11 @@ let db=(await api('/d1/database?name='+name)).find(x=>x.name===name);
 if(prior&&(!db||!prior.bindings?.some(b=>b.name==='DB'&&b.type==='d1'&&b.id===db.uuid)))throw Error('Check original D1 binding before redeploying');
 if(!db)db=await api('/d1/database','POST',{name});
 if(!db.uuid)throw Error('Missing D1 ID');
+const bucket=process.env.VIDEO_BUCKET||prior?.bindings?.find(b=>b.name==='VIDEOS'&&b.type==='r2_bucket')?.bucket_name;
+if(prior?.bindings?.some(b=>b.name==='VIDEOS'&&b.bucket_name!==bucket))throw Error('Check existing VIDEOS binding');
 const data=new FormData();
 data.set('metadata',JSON.stringify({main_module:'worker.mjs',compatibility_date:'2025-09-01',tags:[marker],observability:{enabled:false},bindings:[
+ ...(bucket?[{name:'VIDEOS',type:'r2_bucket',bucket_name:bucket}]:[]),
  {name:'DB',type:'d1',id:db.uuid},{name:'ADMIN_KEY',type:'secret_text',text:key}
 ]}));
 data.set('worker.mjs',new Blob([readFileSync('tools/private-worker.mjs')],{type:'application/javascript+module'}),'worker.mjs');

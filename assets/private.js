@@ -104,6 +104,48 @@ const privateArchive=(()=>{
     try{label=new Intl.DisplayNames(['zh-CN'],{type:'region'}).of(country)}catch{}
     return [...new Set([country==='CN'&&(region||city)?'':label,region,city].filter(Boolean).map(x=>Object.hasOwn(names,x)?names[x]:x))].join(' · ')||'未知地区'
    }
+   async function media(op,id='',file){
+    const args=new URLSearchParams({op,id});
+    if(file)args.set('title',file.name);
+    const res=await fetch('/videos?'+args,{method:'POST',credentials:'omit',redirect:'error',headers:{Authorization:'Bearer '+key,'Content-Type':'application/octet-stream'},body:file||null});
+    if(!res.ok)throw Error(res.status===503?'未绑定 R2 录像桶，请先配置 VIDEOS。':'录像操作未完成，请刷新核对。');
+    return op==='download'?res.blob():res.json()
+   }
+   async function recordings(){
+    const list=node('movieList'),status=node('movieStatus');
+    status.textContent='正在读取录像…';
+    try{
+     const rows=await media('list'),used=rows.reduce((a,r)=>a+r.bytes,0);
+     status.textContent=rows.length+' 场 · 录像占用 '+(used/1e6).toFixed(1)+' MB · 距本页 10 GB 参考预算还剩 '+Math.max(0,10-used/1e9).toFixed(2)+' GB';
+     list.replaceChildren();
+     for(const r of rows){
+      const line=document.createElement('p'),name=document.createElement('strong');
+      name.textContent=r.title;
+      line.append(name,' · '+(r.bytes/1e6).toFixed(1)+' MB · '+(r.state==='removing'?'删除中':r.expires?new Date(r.expires).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai'})+' 到期':'长期保留')+' ');
+      function add(text,op){
+       const b=document.createElement('button');b.textContent=text;
+       b.onclick=async()=>{
+        if(op==='delete'&&!confirm('永久删除录像「'+r.title+'」？删除后无法恢复，战报与评分保留。'))return;
+        b.disabled=true;
+        try{
+         const out=await media(op,r.id);
+         if(op==='download'){
+          const a=document.createElement('a');a.href=URL.createObjectURL(out);a.download=r.title;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+         }else await recordings()
+        }catch(e){status.textContent=e.message}finally{b.disabled=false}
+       };line.append(b)
+      }
+      if(r.state==='ready'){add('下载','download');add(r.expires?'长期保留':'从今天起保留90天',r.expires?'keep':'resume')}
+      add('删除','delete');list.append(line)
+     }
+    }catch(e){status.textContent=e.message}
+   }
+   action('movieRefresh',recordings);
+   action('movieUpload',async()=>{
+    const input=node('movieFile'),file=input.files[0];
+    if(!file||!/[.](mp4|webm)$/i.test(file.name)||file.size>90*1024*1024)return note('请选择不超过 90 MiB 的 MP4 或 WebM。');
+    await media('upload','',file);input.value='';await recordings()
+   });
    let visitor='',trafficVersion=0;
    async function visits(append){
     const version=++trafficVersion;
@@ -138,7 +180,7 @@ const privateArchive=(()=>{
    action('trafficMore',()=>visits(true));
    action('unlock',async()=>{
     key=node('key').value.trim();node('key').value='';
-    await refresh();node('login').hidden=true;show('library');show('importer');show('publish');show('traffic');node('trafficRefresh').click()
+    await refresh();node('login').hidden=true;show('library');show('importer');show('publish');show('traffic');show('movies');recordings();node('trafficRefresh').click()
    });
    action('logout',()=>location.reload());
    action('openSelected',async()=>{if(!ids().length)throw Error('请先勾选场次');await view(await api('open',{ids:ids()}))});

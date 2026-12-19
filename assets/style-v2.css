@@ -690,3 +690,11 @@ td.support-key,.duty-key span:last-child{--role-wash:#eefaf6;--tint:#05ad8317;--
  body .squads .player-table .player-link{white-space:normal;overflow-wrap:anywhere;max-width:100%}
  }
 }
+
+@media screen and (max-width:1300px){
+ .player-table td.group .rank-squad-links .role-filter-link{padding-inline:1px}
+ .player-table td.group .rank-squad-links{gap:1px}
+}
+@media screen and (min-width:1000px) and (max-width:1200px){
+ body .player-table:has(.rank-squad-links) :is(th,td){padding-inline:2px;font-size:12px}
+}

@@ -195,8 +195,10 @@ function settlementPanel(m){
  if(!m.settlement)return '';
  const sides=m.guilds.map(g=>m.settlement.sides.find(s=>s.guild===g.name));
  if(sides.some(x=>!x))return '';
+ const winner=sides.find(x=>x.guild===(m.settlement.winner||m.winner));
+ const result=winner?`<strong class="match-winner">${E(winner.guild)}获胜</strong>`:'';
  const cells=sides.map(x=>[E(x.guild),outcome(m,x.guild),x.flag.toFixed(1)+'%',x.towers+' 座',x.eliminations,x.morale,x.resources.toLocaleString('zh-CN'),x.big,x.small,x.lastHit?`<button class="player-link" data-full="${E(x.lastHit)}">${E(x.lastHit)}</button>`:x.big?'未收录':'—']);
- return `<section id="settle" class="panel settlement"><h2>本场结算 <small>灭敌数量按游戏结算记录，击杀按战报统计</small></h2>${grid(['帮会','胜负','大旗血量','剩余防御塔','灭敌数量','士气等级','资源获取','大龙','小龙','镇 · 大龙尾刀'],cells)}</section>`
+ return `<section id="settle" class="panel settlement"><h2><span>本场结算</span>${result}<small>灭敌按游戏结算，击杀按战报统计</small></h2>${grid(['帮会','胜负','大旗血量','剩余防御塔','灭敌数量','士气等级','资源获取','大龙','小龙','镇 · 大龙尾刀'],cells)}</section>`
 }
 function seriesResult(ids){
  const matches=ids.map(i=>db[i]),known=matches.filter(m=>m.settlement);

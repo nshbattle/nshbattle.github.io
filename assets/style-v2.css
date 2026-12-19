@@ -541,3 +541,63 @@ body .duel-toprow small[data-ink],table td.job[data-ink],table.player-table td.j
  #nav button.active,#quick[open],.duel-detail{animation:softReveal .24s cubic-bezier(.2,.8,.2,1)}
  @keyframes softReveal{from{opacity:.48;scale:.985}to{opacity:1;scale:1}}
 }
+
+/* Review layout */
+:root{--section-gap:16px;--surface-shadow:0 2px 10px #233c5c05;--line:#e8ebf1}
+body{background:#f6f8fb}
+header{
+ background:radial-gradient(ellipse 28% 145% at 66% 140%,#ffdfecad,transparent 80%),
+ radial-gradient(ellipse 32% 165% at 49% -45%,#b5deff,transparent 83%),
+ linear-gradient(114deg,#f6fcff,#dceeff 38%,#eee8ff 72%,#f8faff);
+ padding-block:20px
+}
+header h1{font-size:clamp(24px,2.1vw,32px);letter-spacing:-.035em}
+header h1 .subbrand{font-size:.66em;font-weight:500;color:#50627c;letter-spacing:0}
+header p{margin:6px 0 0;font-size:12px}
+header #historyForm input{box-shadow:0 2px 8px #355a8810}
+.wrap{padding-block:var(--section-gap)}
+.toolbar{gap:12px;padding:10px 16px}
+#status[hidden]+#nav{margin-top:12px}
+#nav{background:#e8edf6;gap:4px;margin-bottom:var(--section-gap)}
+#nav button{padding:10px 4px}
+#nav button.active{box-shadow:0 1px 4px #1e47741c}
+#nav button small{font-size:11px;line-height:1.45;margin-top:4px}
+@media(min-width:1000px){
+ #nav{grid-template-columns:repeat(7,minmax(0,1fr))}
+ #nav button:last-child{grid-column:auto}
+ #nav button b{font-size:14px}
+}
+@media(min-width:1000px) and (max-width:1320px){
+ #nav button small{display:none}
+ #nav button{min-height:44px}
+}
+.panel h2{font-size:17px;line-height:1.4;padding:14px 16px}
+.panel h2 small,.panel h3 small{font-size:12px;font-weight:400}
+#settle h2{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;background:linear-gradient(105deg,#f2faff,#fff 60%)}
+#settle h2 span{font-size:13px;color:#50627c}
+#settle .match-winner{font-size:clamp(20px,1.65vw,26px);letter-spacing:-.025em;color:#152e4f;font-weight:650}
+#settle h2 small{margin-left:auto}
+#settle tbody td:nth-child(3),#settle tbody td:nth-child(4){font-weight:600}
+.battle-content .panel{margin-bottom:var(--section-gap)}
+table,.card,.duel-toprow{font-variant-numeric:tabular-nums}
+.duel-toprow{padding-block:8px;border-color:#eff1f5}
+.duel-toprow:first-of-type .rank{font-weight:650;color:#375a86}
+.history-summary .card{padding:16px 10px;overflow-wrap:anywhere}
+.history-summary .card strong{font-size:clamp(18px,1.8vw,26px);letter-spacing:-.025em;margin-block:4px}
+@media(max-width:999px){
+ #nav button{padding:8px 3px}
+ .history-summary .card{padding:12px 9px}
+}
+@media(max-width:650px){
+ :root{--section-gap:12px}
+ header{padding-block:16px}
+ .toolbar,.panel h2{padding:12px}
+ #nav button small{display:none}
+ #nav button{min-height:44px}
+ #settle h2 small{margin:0;width:100%}
+ .duel-toprow{padding-block:6px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #nav button.active{animation:navSelect .25s cubic-bezier(.2,.8,.2,1)}
+ @keyframes navSelect{from{box-shadow:none;background-color:#ffffff52;scale:.98}}
+}

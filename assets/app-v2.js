@@ -89,9 +89,9 @@ function compareChoices(){
  return rows.sort(([a],[b])=>Number(b===peer)-Number(a===peer));
 }
 let displayedTab;
-async function render(){if(arenaType==="official"&&multi==="league")multi="pair";const token=++renderToken;try{if(!db.length)return;if(!matchLoaded(mid)){$('view').innerHTML='<div class="panel empty">正在读取本场战报…</div>';await loadMatch(mid)}if(token!==renderToken)return;if(!getGuild())gid=db[mid].guilds[0].name;if(tab===4&&multi==='archive'){await loadArchive(db.map((m,i)=>getGuild(m)?i:-1).filter(i=>i>=0),token)}else if(tab===4&&multi==='league'){const other=fixtures[mid].peer;if(other!==undefined)await loadMatch(other)}else if(tab===4){const choices=compareChoices();if(choices.length){if(!choices.some(([i])=>i===compareId))compareId=choices[0][0];if(!matchLoaded(compareId)){$('view').innerHTML='<div class="panel empty">正在读取对比场次…</div>';await loadMatch(compareId)}}}if(token!==renderToken)return;renderCore();afterView();
+async function render(){if(arenaType==="official"&&multi==="league")multi="pair";const token=++renderToken;try{if(!db.length)return;if(!matchLoaded(mid)){$('view').innerHTML='<div class="panel empty">正在读取本场战报…</div>';await loadMatch(mid)}if(token!==renderToken)return;if(!getGuild())gid=db[mid].guilds[0].name;if(tab===4&&multi==='archive'){await loadArchive(db.map((m,i)=>getGuild(m)?i:-1).filter(i=>i>=0),token)}else if(tab===4&&multi==='league'){const other=fixtures[mid].peer;if(other!==undefined)await loadMatch(other)}else if(tab===4){const choices=compareChoices();if(choices.length){if(!choices.some(([i])=>i===compareId))compareId=choices[0][0];if(!matchLoaded(compareId)){$('view').innerHTML='<div class="panel empty">正在读取对比场次…</div>';await loadMatch(compareId)}}}if(token!==renderToken)return;const before=dashboardMotion.capture();renderCore();afterView();
 const changed=displayedTab!==undefined&&displayedTab!==tab;
-displayedTab=tab;
+displayedTab=tab;dashboardMotion.apply(before,changed);
 if(changed && window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches){
  $('view').animate?.([{opacity:.45,transform:'translateY(7px)'},{opacity:1,transform:'none'}],{duration:260,easing:'cubic-bezier(.2,.8,.2,1)'})
 }}catch(err){if(token===renderToken)$('view').innerHTML='<div class="panel empty">战报加载失败：'+E(err.message)+' <button data-retry="view">重试</button></div>'}}
@@ -374,7 +374,7 @@ if(jump){
   const bar=document.querySelector('#view .metricbar');
   target.style.scrollMarginTop=((bar?.offsetHeight||0)+10)+'px';
   target.focus({preventScroll:true});
-  target.scrollIntoView({block:'start'});
+  target.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
   return;
 }
 let b=e.target.closest('[data-job-filter],[data-sort],[data-scope],[data-duel-job],[data-duel-metric],[data-duel-mode],[data-history-name],[data-history-metric],[data-history-match],[data-retry],[data-versus-role],[data-versus-guild],[data-versus-clear],[data-rank-kind],[data-rank-clear]');if(!b)return;if(b.hasAttribute('data-job-filter')){
@@ -390,6 +390,7 @@ let b=e.target.closest('[data-job-filter],[data-sort],[data-scope],[data-duel-jo
  return;
 }if(b.hasAttribute('data-rank-clear')||b.dataset.rankKind){if(b.hasAttribute('data-rank-clear')){resetRankFilters();search=''}else{const k=b.dataset.rankKind,v=b.dataset.rankValue;if(!Object.prototype.hasOwnProperty.call(rankFilters,k))return;setRankFilter(k,v,true);scope=k}render()}else if(b.hasAttribute('data-versus-clear')||b.dataset.versusRole||b.dataset.versusGuild){if(b.hasAttribute('data-versus-clear')){versusRoleFilter='';versusGuildFilter=''}else if(b.dataset.versusRole){versusRoleFilter=versusRoleFilter===b.dataset.versusRole?'':b.dataset.versusRole}else{versusGuildFilter=versusGuildFilter===b.dataset.versusGuild?'':b.dataset.versusGuild}render().then(()=>$('versusRank')?.scrollIntoView?.({block:'start'}))}else if(b.dataset.retry){if(b.dataset.retry==='start')start();else render()}else if(b.dataset.historyName){if(tab===6)openHistory(b.dataset.historyName);else person(b.dataset.historyName,b.dataset.guild||gid,Number(b.dataset.index??mid))}else if(b.dataset.historyMetric){historyMetric=b.dataset.historyMetric;render()}else if(b.dataset.historyMatch!==undefined){const target=+b.dataset.historyMatch;if(target>=db.length){location.href='?arena='+otherType+'#view='+encodeURIComponent(JSON.stringify({path:reportAt(target).path,gid:b.dataset.historyGuild,search:historyName,tab:0}));return}mid=target;compareId=-1;gid=b.dataset.historyGuild;resetRankFilters();search=historyName;tab=0;render()}else if(b.dataset.duelJob){duelJob=duelJob===b.dataset.duelJob?"":b.dataset.duelJob;render()}else if(b.dataset.duelMetric){const local=b.closest('#localDuelMetrics'),top=local?.getBoundingClientRect().top;
  duelMetric=b.dataset.duelMetric;
+ sortKey=duelMetric;dir=sortKey==='death'?1:-1;scoreOrder=0;
  render().then(()=>{
   if(!local)return;
   const next=$('localDuelMetrics');
@@ -398,7 +399,7 @@ let b=e.target.closest('[data-job-filter],[data-sort],[data-scope],[data-duel-jo
    if(Math.abs(dy)>1)window.scrollBy({top:dy,behavior:'instant'});
    next.querySelector('.active')?.focus({preventScroll:true});
   }
- })}else if(b.dataset.duelMode){duelMode=b.dataset.duelMode;render()}else if(b.dataset.sort){const switching=scoreOrder||(tab===3&&!squadSorted);scoreOrder=0;if(tab===3)squadSorted=true;const k=b.dataset.sort;dir=!switching&&sortKey===k?-dir:(k==='death'?1:-1);sortKey=k;render()}else if(b.dataset.scope){scope=b.dataset.scope;if(scope==='全帮')resetRankFilters();render()}};
+ })}else if(b.dataset.duelMode){duelMode=b.dataset.duelMode;render()}else if(b.dataset.sort){const switching=scoreOrder||(tab===3&&!squadSorted);scoreOrder=0;if(tab===3)squadSorted=true;const k=b.dataset.sort;dir=!switching&&sortKey===k?-dir:(k==='death'?1:-1);sortKey=k;if(tab===5&&metrics.some(([key])=>key===k))duelMetric=k;render()}else if(b.dataset.scope){scope=b.dataset.scope;if(scope==='全帮')resetRankFilters();render()}};
 $('view').onchange=e=>{const b=e.target;if(b.dataset.include!==undefined){
  const r=playerCache.get(historyName)[+b.dataset.include];
  if(b.checked)excluded.delete(recordId(r));else excluded.add(recordId(r));
@@ -464,4 +465,120 @@ function bindPlayerSearch(id){
 bindPlayerSearch('historySearch');
 bindPlayerSearch('globalPlayer');
 
+// Capture only changing regions before the view is replaced.
+const dashboardMotion=(()=>{
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const one=s=>document.querySelector(s),all=s=>Array.from(document.querySelectorAll(s));
+ const tracks=['#nav','#scoreBoard > .duel-controls','#duel > .duel-controls','#localDuelMetrics','.multi-tabs'];
+ const ease='cubic-bezier(.22,.8,.22,1)';
+ const active=s=>one(s+' > button.active');
+ function move(button,old){
+  if(!button||!old||reduced.matches)return;
+  const r=button.getBoundingClientRect(),x=old.left-r.left,y=old.top-r.top;
+  if(!r.width||Math.abs(x)+Math.abs(y)<2||Math.abs(y)>r.height*1.6)return;
+  const style=button.style;
+  style.setProperty('--from-x',x+'px');style.setProperty('--from-y',y+'px');
+  style.setProperty('--from-w',old.width/r.width);
+  button.classList.add('glide');
+ }
+ function enter(el,dy=6){
+  if(el&&!reduced.matches)el.animate?.([{opacity:.36,transform:'translateY('+dy+'px)'},{opacity:1,transform:'none'}],{duration:260,easing:ease})
+ }
+ function rows(){
+  const result=new Map();
+  for(const row of all('.duel-split .duel-toprow,.player-table tbody tr')){
+   const who=row.querySelector('[data-history-name]');
+   const name=who?.dataset.historyName||row.children[1]?.firstChild?.textContent?.trim();
+   if(!name)continue;
+   const section=row.closest('.duel-split')?row.closest('section')?.id+row.parentElement.querySelector('h3')?.className:'table';
+   const rect=row.getBoundingClientRect();
+   if(rect.bottom>0&&rect.top<innerHeight)result.set([section,who?.dataset.guild,name].join('|'),{row,y:rect.top});
+  }
+  return result
+ }
+ function capture(){
+  const visible=!reduced.matches&&displayedTab!==undefined;
+  const order=[sortKey,dir,scoreOrder,duelMetric,boardDuty].join('/');
+  const animateRows=visible&&tab===displayedTab&&one('#view')?.dataset.order!==order;
+  const focus=document.activeElement;
+  const scroller=one('#versusRank .scroll');
+  return {scroll:scroller&&{left:scroller.scrollLeft,top:scroller.scrollTop},order,rects:visible?tracks.map(s=>active(s)?.getBoundingClientRect()):[],
+    bars:one('#metricLeaders .left')?.style.width,
+    labels:all('#metricLeaders .pushlabels b').map(b=>b.textContent),
+    rows:animateRows?rows():null,job:one('.duelCard[aria-expanded=true]')?.dataset.duelJob,
+    focus:tracks.find(s=>focus?.matches(s+' > button')),match:one('#view')?.dataset.match}
+ }
+ let frame;
+ function updateRail(){
+  frame=0;
+  const rail=one('.section-dock');if(!rail)return;
+  const buttons=Array.from(rail.children);
+  let selected=buttons[0];
+  for(const b of buttons)if($(b.dataset.section).getBoundingClientRect().top<=rail.offsetHeight+28)selected=b;
+  const prev=rail.querySelector('.active');
+  if(selected===prev)return;
+  const rect=prev?.getBoundingClientRect();
+  prev?.classList.remove('active','glide');prev?.removeAttribute('aria-current');
+  selected.classList.add('active');selected.setAttribute('aria-current','location');move(selected,rect)
+ }
+ addEventListener('scroll',()=>{if(!frame&&one('.section-dock'))frame=requestAnimationFrame(updateRail)},{passive:true});
+ function dock(){
+  const body=one('.battle-content');if(!body||!$('versusRank'))return;
+  const rail=document.createElement('div');rail.className='section-dock';
+  rail.setAttribute('role','navigation');rail.setAttribute('aria-label','双方对比目录');
+
+  for(const [id,label] of [['settle','结算'],['overview','总览'],['scoreBoard','评分'],['duel','对比'],['versusRank','排行']]){
+   const target=$(id);if(!target)continue;
+   const btn=document.createElement('button');btn.type='button';btn.dataset.section=id;btn.textContent=label;
+   btn.onclick=()=>target.scrollIntoView({behavior:reduced.matches?'instant':'smooth',block:'start'});
+   rail.append(btn)
+  }
+  body.prepend(rail);updateRail()
+ }
+ function apply(old,changed){
+  const view=$('view');view.dataset.order=old.order;view.dataset.match=mid;
+  dock();
+  const multiButton=one('.multi-tabs [aria-pressed=true]');
+  multiButton?.classList.add('active');
+  if(old.scroll&&old.match===String(mid)&&!changed){
+   const scroller=one('#versusRank .scroll');
+   if(scroller){scroller.scrollLeft=old.scroll.left;scroller.scrollTop=old.scroll.top}
+  }
+  tracks.forEach((s,i)=>{
+   const b=active(s);if(s===old.focus)b?.focus({preventScroll:true});
+   if(!changed||!i)move(b,old.rects[i])
+  });
+  if(reduced.matches||changed||old.match===undefined)return;
+  if(old.match!==String(mid)){enter(view);return}
+  if(duelJob&&old.job!==duelJob)enter(one('.duelOpen'));
+  if(!old.rows)return;
+  const left=one('#metricLeaders .left');
+  if(left&&old.bars&&old.bars!==left.style.width){
+   const start=parseFloat(old.bars);
+   for(const [bar,width] of [[left,start],[left.nextElementSibling,100-start]])
+    bar.animate?.([{width:width+'%'},{width:bar.style.width}],{duration:360,easing:ease});
+   all('#metricLeaders .pushlabels b').forEach((b,i)=>{
+    const label=b.textContent,pattern=/([\d.]+)%$/,from=old.labels[i]?.match(pattern),to=label.match(pattern);
+    if(!from||!to)return;
+    const begin=performance.now();
+    function tick(now){
+     if(!b.isConnected)return;
+     const t=Math.min(1,Math.max(0,(now-begin)/360));
+     b.textContent=t===1?label:label.replace(pattern,(+to[1]+(from[1]-to[1])*(1-t)**3).toFixed(1)+'%');
+     if(t<1)requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+   });
+   enter(one('.duelCards'),4)
+  }
+  for(const [id,{row,y}] of rows()){
+   const prev=old.rows.get(id);
+   if(!prev)enter(row);
+   else if(Math.abs(prev.y-y)>1)enter(row,Math.max(-180,Math.min(180,prev.y-y)))
+  }
+ }
+ return {capture,apply}
+})();
+
 const boot=privateMode?privateArchive.init():start();
+

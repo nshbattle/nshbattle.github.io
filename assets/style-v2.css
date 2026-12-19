@@ -608,3 +608,48 @@ header h1{color:#152942}
 header #privacy,header p,header #headInfo{color:#40536e}
 header #historyForm input{color:#152942;background:#ffffffdf;border-color:#ffffffed}
 @media(max-width:700px){header{background-size:100% 100%,165% 100%,100% 100%,100% 100%;background-position:center,32% center,center,center}}
+
+
+/* Comparison shortcuts and shared selection transitions */
+.section-dock{
+ position:sticky;top:8px;z-index:7;display:flex;gap:2px;width:fit-content;max-width:100%;
+ margin:0 auto 14px;padding:4px;border:1px solid #fff;border-radius:28px;
+ background:rgba(242,246,252,.94);box-shadow:0 2px 6px #273e6410,0 8px 28px #263c6610;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .section-dock,.job-picker{background:rgba(243,247,253,.82);-webkit-backdrop-filter:blur(20px) saturate(145%);backdrop-filter:blur(20px) saturate(145%)}
+}
+.section-dock button{border:0;background:transparent;color:#45546a;font:inherit;font-size:14px;font-weight:550;padding:0 clamp(8px,2vw,23px);min-height:36px;border-radius:24px;white-space:nowrap;box-shadow:none}
+.section-dock button.active{background:white;color:#065fb9;box-shadow:0 1px 5px #17365620}
+.section-dock button:focus-visible{outline:2px solid #0673db}
+.battle-content>.section-dock~*,#scoreBoard,#duel,#versusRank,#overview{scroll-margin-top:70px}
+#metricLeaders .pushbar{height:9px!important;border-radius:10px}
+#metricLeaders .pushbar .left{background:linear-gradient(95deg,#4564ce,#668cf2)}
+#metricLeaders .pushbar .right{background:linear-gradient(95deg,#f18a80,#d75159)}
+#metricLeaders .pushlabels{font-variant-numeric:tabular-nums}
+#metricLeaders .pushlabels b:last-child{text-align:right}
+#duel>.duel-controls:first-of-type button,#scoreBoard>.duel-controls button{min-height:34px}
+@media(max-width:460px){
+ .section-dock button{font-size:13px;padding-inline:clamp(6px,2.9vw,12px)}
+ #metricLeaders .pushlabels{gap:8px;font-size:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #nav button.active{animation:none}
+ :is(#nav,.duel-controls,.section-dock,.multi-tabs) button.active.glide{
+  isolation:isolate;position:relative;background:transparent!important;box-shadow:none!important;transition:none
+ }
+ button.active.glide::before{
+  content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;
+  background:var(--accent,#0066cc);animation:slideChoice .29s cubic-bezier(.21,.82,.25,1) both;
+ }
+ :is(#nav,.section-dock) button.active.glide::before{background:#fff;box-shadow:0 1px 5px #17365620}
+ .duel-controls button.active.glide{animation:inkChoice .28s ease-out}
+ :is(#nav,.section-dock,.duel-controls,.multi-tabs,.filters) button:not(:disabled){transition:scale .2s cubic-bezier(.2,.85,.4,1.35),color .16s}
+ :is(#nav,.section-dock,.duel-controls,.multi-tabs,.filters) button:active{scale:.96}
+ [id^="detail-"]:focus>h3,#group-summary:focus>h2{animation:targetGlow 1.1s ease-out}
+}
+@keyframes targetGlow{from{background:#dcecff}to{background:transparent}}
+@keyframes slideChoice{from{transform:translate(var(--from-x),var(--from-y)) scaleX(var(--from-w))}to{transform:none}}
+@keyframes inkChoice{0%,35%{color:#27486e}100%{color:white}}
+.multi-tabs button.active{background:var(--accent,#0066cc);color:#fff;border-color:transparent}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}

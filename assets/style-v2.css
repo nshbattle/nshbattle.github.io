@@ -508,10 +508,36 @@ header #historyForm input::placeholder{color:#63738b}
 .player-table th,.player-table th button,.player-table .role-filter-link:not(.active){color:#515154}
 .player-table .role-filter-link:not(.active){background:transparent;border-color:transparent}
 .player-table .role-filter-link:hover{text-decoration:underline}
-body .tags .tag,body .honors .tag{border-color:transparent;background:#eeeef0;color:#56565c}
+body .tag,body .squads .honors .tag{
+  color:#4657ae;background:#edf0ff;border:0;border-radius:999px;
+  padding:2px 6px;font-weight:600;box-shadow:inset 0 0 0 1px #00000009,inset 0 1px 1px #ffffffad
+}
+body .tag.gold,body .squads .honors .tag.gold{color:#925609;background:#fff1d5}
+body .tag.heal,body .squads .honors .tag.heal{color:#087459;background:#ddf7ef}
+body .tag.bad,body .squads .honors .tag.bad{color:#b42e48;background:#ffe9ee}
 .squads .panel h3:is(.a,.b,.d),.team-score{background:#f7f7f8;color:var(--ink)}
 .settlement tbody tr:nth-child(n),.stat-wide tbody tr:nth-child(-n+2)>*,.stat-narrow tbody tr>:is(:nth-child(2),:nth-child(3)){background:#fff;color:var(--ink)}
 .settlement tbody tr:nth-child(2),.stat-wide tbody tr:nth-child(2)>*{background:#fafafa}
 .stat-wide tbody tr:first-child>:first-child,.settlement tbody tr:first-child>:first-child,#scoreBoard h3.duel-blue{color:#405d85}
 .stat-wide tbody tr:nth-child(2)>:first-child,.settlement tbody tr:nth-child(2)>:first-child,#scoreBoard h3.duel-red{color:#934e53}
 #duel .duelCard:is(:hover,[aria-expanded=true]){border-color:#a1a1a6;box-shadow:0 1px 6px #0000000c}
+
+/* Logo inks adjusted for small text on white */
+[data-ink="0"]{--job-text:rgb(28,126,92)}
+[data-ink="1"]{--job-text:rgb(161,98,30)}
+[data-ink="2"]{--job-text:rgb(165,85,109)}
+[data-ink="3"]{--job-text:rgb(193,66,66)}
+[data-ink="4"]{--job-text:rgb(147,105,0)}
+[data-ink="5"]{--job-text:rgb(46,121,136)}
+[data-ink="6"]{--job-text:rgb(67,93,193)}
+[data-ink="7"]{--job-text:rgb(134,108,28)}
+[data-ink="8"]{--job-text:rgb(87,111,176)}
+[data-ink="9"]{--job-text:rgb(43,114,175)}
+[data-ink="10"]{--job-text:rgb(136,74,203)}
+body .duel-toprow small[data-ink],table td.job[data-ink],table.player-table td.job[data-ink] .role-filter-link:not(.active){color:var(--job-text,var(--muted));font-weight:550}
+@media(prefers-reduced-motion:no-preference){
+ button{transition:scale .22s cubic-bezier(.2,1.5,.4,1),background-color .16s ease}
+ button:active:not(:disabled){scale:.96;transition-duration:.08s}
+ #nav button.active,#quick[open],.duel-detail{animation:softReveal .24s cubic-bezier(.2,.8,.2,1)}
+ @keyframes softReveal{from{opacity:.48;scale:.985}to{opacity:1;scale:1}}
+}

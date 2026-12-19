@@ -428,7 +428,7 @@ button.job-line .job-side{min-height:32px}
 /* Shared light appearance */
 :root{--ink:#1d1d1f;--muted:#66666e;--line:#e6e6eb;--bg:#f5f5f7;--blue:#0066cc;--accent:#0066cc;--wash-blue:#eaf4ff;--surface-shadow:0 1px 3px #16162408,0 4px 16px #16162403}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
-header{background:#fff;color:var(--ink);border-bottom:1px solid #0000000d;gap:12px}
+header{background:radial-gradient(ellipse 40% 150% at 35% 115%,#e2faff,transparent 85%),radial-gradient(ellipse 36% 180% at 85% -20%,#e0d6ff,transparent 90%),linear-gradient(112deg,#cde6ff,#e3efff 50%,#f6e9ff);color:#162e50;border-bottom:1px solid #638ed81a;gap:12px}
 header h1{font-size:clamp(22px,2vw,30px);letter-spacing:-.025em;font-weight:700;line-height:1.25}
 header h1 .heart{color:#007aff;font-weight:500;margin:0 .07em}
 header h1 .subbrand{font-weight:500;color:#5e6067;font-size:.8em}
@@ -464,7 +464,7 @@ table,.card strong,.duelEntry,.duel-toprow{font-variant-numeric:tabular-nums}
 .squads .panel h3.b{background:#fff5df;color:#88500c}
 .squads .panel h3.d{background:#eaf5ff;color:#175b94}
 .job-picker button,.filters button,.duel-controls button,#duel>.duel-controls:first-of-type button{border-radius:999px}
-.job-picker button.active,.filters button.active,.duel-controls button.active,#duel>.duel-controls:first-of-type button.active{background:var(--ink);border-color:transparent;color:white}
+.job-picker button.active,.filters button.active,.duel-controls button.active,#duel>.duel-controls:first-of-type button.active{background:var(--accent);border-color:transparent;color:white}
 #duel .duelCards{background:#f7f7fa}
 #duel .duelCard{border-radius:14px;border-color:#0000000a;box-shadow:var(--surface-shadow)}
 #duel .duelCard:is(:hover,[aria-expanded=true]){border-color:#007aff8a;box-shadow:0 0 0 2px #007aff12}
@@ -498,8 +498,13 @@ body .player-link,#scoreBoard .player-link,.duel-toprow>span:nth-child(2),#duel 
 body .rating-link,.team-score b,.duel-toprow strong,.duel-toprow b{color:var(--ink)!important;font-variant-numeric:tabular-nums}
 #arena,.toolbar button:not(.primary),button[data-action=fields],#goTop{color:var(--ink);background:#f5f5f7}
 #goTop{background:#fff}
-#nav{background:#ebebed}
-#nav button.active b{color:var(--ink)}
+header h1,header h1 .subbrand{color:#17365f}
+header p,header #headInfo{color:#455876}
+header #historyForm input{background:#ffffffc9;border-color:#fff}
+header #historyForm input::placeholder{color:#63738b}
+#nav{background:#e8effb}
+#arena{background:#eaf4ff;color:#125daa}
+#nav button.active b{color:#0864c7}
 .player-table th,.player-table th button,.player-table .role-filter-link:not(.active){color:#515154}
 .player-table .role-filter-link:not(.active){background:transparent;border-color:transparent}
 .player-table .role-filter-link:hover{text-decoration:underline}

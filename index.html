@@ -1,5 +1,71 @@
-<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>联赛复盘记录中心</title><link rel="stylesheet" href="assets/style-v2.css?v=20261219-duty3"></head><body><svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="ink0" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.1333 0 0 0 0 0.5882 0 0 0 0 0.4314 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.7686 0 0 0 0 0.4784 0 0 0 0 0.1529 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink2" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.8196 0 0 0 0 0.4235 0 0 0 0 0.5451 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink3" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.7804 0 0 0 0 0.2706 0 0 0 0 0.2706 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink4" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.8314 0 0 0 0 0.6039 0 0 0 0 0.0000 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink5" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.2118 0 0 0 0 0.5412 0 0 0 0 0.6118 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink6" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.2627 0 0 0 0 0.3647 0 0 0 0 0.7569 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink7" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.6667 0 0 0 0 0.5373 0 0 0 0 0.1451 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink8" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.3882 0 0 0 0 0.4980 0 0 0 0 0.7882 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink9" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.2157 0 0 0 0 0.5490 0 0 0 0 0.8353 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink10" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.5333 0 0 0 0 0.2902 0 0 0 0 0.7961 1.65 1.65 1.65 0 -0.89"/></filter></defs></svg><header><div><h1>联赛复盘记录中心</h1><p>逆水寒手游帮战 · 战绩导入请联系<a class="admin-link" href="https://nshbattle-private.nsh-b0aaea5b.workers.dev/" target="_blank" rel="noopener noreferrer" title="查看说明与规则及个人约战管理" aria-label="加二，查看说明与规则及个人约战管理（新窗口）">加二</a></p></div><div class="header-right"><form id="historyForm"><div class="name-picker"><input id="globalPlayer" type="search" placeholder="输入玩家名字" aria-label="玩家名字" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="globalPlayerList"><div id="globalPlayerList" class="name-options" role="listbox" hidden></div></div><button type="submit">查询</button></form><div id="headInfo"></div></div></header><div class="wrap"><div class="toolbar"><label class="arena-choice">战报类型<select id="arena"><option value="guild">帮会约战</option><option value="official">正式联赛</option></select></label><label>场次<select id="match"></select></label><label>帮会<select id="guild"></select></label><button data-action="league">整组复盘</button><div class="spacer"></div><button id="starBtn" data-action="stars">★ 关注</button></div><div id="filmPanel" hidden></div><div id="msg" class="note"></div><div id="status" hidden class="status"></div><nav aria-label="复盘导航" id="nav" class="nav"></nav><div id="historyPicker" hidden><div class="filters history-filters"><div class="name-picker"><input id="historySearch" type="search" placeholder="输入玩家名字" aria-label="历史战绩玩家名字" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="historySearchList"><div id="historySearchList" class="name-options" role="listbox" hidden></div></div><span class="small" id="historyCount"></span></div></div><div id="view"><div class="panel empty">正在加载最新战报…</div></div><footer>原始 CSV 计算 · 公开只读战报 · 职责评分 V9.2，点击分数查看依据。</footer></div>
-<dialog id="quick"></dialog><button id="goTop" hidden data-action="top" aria-label="返回顶部">↑ 顶部</button><script src="assets/replay.js?v=film1" defer></script><script src="assets/review.js?v=20261219-layout1" defer></script><script src="assets/app-v2.js?v=film1" defer></script><script>
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>联赛复盘记录中心</title><link rel="stylesheet" href="assets/style-v2.css?v=20261219-duty3"></head><body><svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute;pointer-events:none"><defs><filter id="ink0" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.1333 0 0 0 0 0.5882 0 0 0 0 0.4314 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink1" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.7686 0 0 0 0 0.4784 0 0 0 0 0.1529 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink2" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.8196 0 0 0 0 0.4235 0 0 0 0 0.5451 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink3" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.7804 0 0 0 0 0.2706 0 0 0 0 0.2706 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink4" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.8314 0 0 0 0 0.6039 0 0 0 0 0.0000 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink5" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.2118 0 0 0 0 0.5412 0 0 0 0 0.6118 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink6" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.2627 0 0 0 0 0.3647 0 0 0 0 0.7569 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink7" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.6667 0 0 0 0 0.5373 0 0 0 0 0.1451 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink8" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.3882 0 0 0 0 0.4980 0 0 0 0 0.7882 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink9" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.2157 0 0 0 0 0.5490 0 0 0 0 0.8353 1.65 1.65 1.65 0 -0.89"/></filter><filter id="ink10" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.5333 0 0 0 0 0.2902 0 0 0 0 0.7961 1.65 1.65 1.65 0 -0.89"/></filter></defs></svg><header><div><h1><a href="/" style="color:inherit;text-decoration:none" title="返回选择场次">联赛复盘记录中心</a></h1><p>逆水寒手游帮战 · 战绩导入请联系<a class="admin-link" href="https://nshbattle-private.nsh-b0aaea5b.workers.dev/" target="_blank" rel="noopener noreferrer" title="查看说明与规则及个人约战管理" aria-label="加二，查看说明与规则及个人约战管理（新窗口）">加二</a></p></div><div class="header-right"><form id="historyForm"><div class="name-picker"><input id="globalPlayer" type="search" placeholder="输入玩家名字" aria-label="玩家名字" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="globalPlayerList"><div id="globalPlayerList" class="name-options" role="listbox" hidden></div></div><button type="submit">查询</button></form><div id="headInfo"></div></div></header><div class="wrap"><div class="toolbar"><label class="arena-choice">战报类型<select id="arena"><option value="guild">帮会约战</option><option value="official">正式联赛</option></select></label><label>场次<select id="match"></select></label><label>帮会<select id="guild"></select></label><button data-action="league">整组复盘</button><div class="spacer"></div><button id="starBtn" data-action="stars">★ 关注</button></div><div id="filmPanel" hidden></div><div id="msg" class="note"></div><div id="status" hidden class="status"></div><nav aria-label="复盘导航" id="nav" class="nav"></nav><div id="historyPicker" hidden><div class="filters history-filters"><div class="name-picker"><input id="historySearch" type="search" placeholder="输入玩家名字" aria-label="历史战绩玩家名字" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="historySearchList"><div id="historySearchList" class="name-options" role="listbox" hidden></div></div><span class="small" id="historyCount"></span></div></div><div id="view"><div class="panel empty">正在加载最新战报…</div></div><footer>原始 CSV 计算 · 公开只读战报 · 职责评分 V9.2，点击分数查看依据。</footer></div>
+<dialog id="quick"></dialog><button id="goTop" hidden data-action="top" aria-label="返回顶部">↑ 顶部</button><style>
+html.pick{min-height:100%;background:radial-gradient(ellipse at 32% 6%,#cce3ff,transparent 50%),radial-gradient(ellipse at 84% 45%,#e6e0ff,transparent 54%),#f3f6fb}
+.pick body{background:none}.pick .wrap,.pick .header-right,.pick #goTop{display:none!important}
+#chooseBattle{box-sizing:border-box;width:min(548px,94vw);padding:0;max-height:85dvh;overflow:auto;border:1px solid #fff;border-radius:26px;background:#fffffff7;box-shadow:0 24px 75px #23437620;color:#182031}
+#chooseBattle::backdrop{background:#eaf1fd40;backdrop-filter:blur(7px)}
+#chooseBattle .pick-head{position:sticky;top:0;background:linear-gradient(165deg,#f0f6ff,white 82%);padding:24px 24px 16px;z-index:1}
+#chooseBattle h2{display:block;font-size:23px;font-weight:700;margin:0 0 15px;padding:0;border:0}
+#chooseBattle .pick-tabs{display:flex;background:#e9edf4;padding:4px;border-radius:14px;gap:3px}
+#chooseBattle button{flex:1;min-height:38px;border:0;border-radius:11px;background:none;color:#536177;font-size:14px;padding:6px;box-shadow:none}
+#chooseBattle button[aria-pressed=true]{color:#065eb9;font-weight:650;background:white;box-shadow:0 2px 5px #28355212}
+#pickRows{padding:0 24px 20px;min-height:85px}
+#pickRows h3{font-size:13px;font-weight:500;color:#5b697d;padding:12px 0 3px;margin:0}
+#pickRows a{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:16px 0;text-decoration:none;color:#182031;border-bottom:1px solid #ebeff5;font-size:16px;font-weight:600}
+#pickRows a:hover{color:#065eb9}#pickRows a::after{content:'›';color:#547097;font-size:22px;font-weight:400}
+#pickRows small{font-size:12px;display:block;color:#62708a;font-weight:400;margin-top:5px}
+#pickRows em{font:500 12px system-ui;color:#74819a;padding:0 8px}
+#pickRows p{font-size:14px;color:#536177}
+@media(prefers-reduced-motion:no-preference){#chooseBattle[open],#pickRows>div{animation:pick-show .25s ease-out}@keyframes pick-show{from{opacity:0;transform:translateY(8px)}}}
+</style>
+<dialog id="chooseBattle" aria-labelledby="pickTitle"><div class="pick-head"><h2 id="pickTitle">选择场次</h2><div class="pick-tabs"><button data-kind="official" aria-pressed="true">正式联赛</button><button data-kind="guild" aria-pressed="false">帮会约战</button></div></div><div id="pickRows" aria-live="polite"></div></dialog>
+<script>
+(()=>{
+ const dialog=document.getElementById('chooseBattle'),rows=document.getElementById('pickRows'),tabs=dialog.querySelectorAll('button');
+ const arena=new URLSearchParams(location.search).get('arena');
+ if(location.hash.startsWith('#view=')||['guild','official'].includes(arena)){
+  for(const url of ['assets/replay.js?v=film1','assets/review.js?v=20261219-layout1','assets/app-v2.js?v=film1']){
+   const script=document.createElement('script');script.async=false;script.src=url;
+   script.onerror=()=>document.getElementById('view').textContent='战报加载失败，请刷新重试。';
+   document.body.append(script)
+  }
+  return
+ }
+ document.documentElement.classList.add('pick');dialog.showModal();
+ dialog.oncancel=e=>e.preventDefault();
+ let seq=0;
+ async function show(kind){
+  const token=++seq;dialog.scrollTop=0;
+  for(const btn of tabs)btn.setAttribute('aria-pressed',String(btn.dataset.kind===kind));
+  rows.textContent='正在读取场次…';
+  try{
+   const r=await fetch(kind==='official'?'data/official/index.json':'data/index.json',{cache:'no-cache'});
+   if(!r.ok)throw Error();
+   const {matches}=await r.json();if(token!==seq)return;
+   const box=document.createElement('div');let prev='';
+   const keys=matches.map(m=>m.file.slice(0,8)+JSON.stringify(m.guilds.map(g=>g.name).sort()));
+   for(let i=matches.length-1;i>=0;i--){
+    const m=matches[i],date=m.file.slice(0,8),clock=m.file.split('_')[1],same=keys.filter(k=>k===keys[i]).length;
+    if(date!==prev){
+     const h=document.createElement('h3');h.textContent=date.slice(0,4)+' 年 '+Number(date.slice(4,6))+' 月 '+Number(date.slice(6))+' 日';box.append(h);prev=date
+    }
+    const a=document.createElement('a'),title=document.createElement('span'),meta=document.createElement('small'),vs=document.createElement('em');
+    vs.textContent='VS';title.append(m.guilds[0].name,vs,m.guilds[1].name);
+    const parts=[/^\d{6}$/.test(clock)?clock.slice(0,2)+':'+clock.slice(2,4):'',same>1?'第 '+keys.slice(0,i+1).filter(k=>k===keys[i]).length+' 场':'',m.guilds.map(g=>g.count+' 人').join(' / ')];
+    meta.textContent=parts.filter(Boolean).join(' · ');title.append(meta);a.append(title);
+    a.href='?arena='+kind+'#view='+encodeURIComponent(JSON.stringify({path:m.path,gid:m.guilds[0].name,tab:5}));box.append(a)
+   }
+   if(!matches.length)box.textContent='暂无场次，请切换类型。';rows.replaceChildren(box)
+  }catch{
+   if(token!==seq)return;
+   const retry=document.createElement('button');retry.textContent='未能读取场次，点击重试';retry.onclick=()=>show(kind);rows.replaceChildren(retry)
+  }
+ }
+ for(const b of tabs)b.onclick=()=>show(b.dataset.kind);
+ show('official')
+})();
+</script>
+<script>
 (()=>{
  async function countVisit(){
   if(document.visibilityState!=='visible')return;
@@ -21,5 +87,6 @@
  countVisit();
 })();
 </script></body></html>
+
 
 

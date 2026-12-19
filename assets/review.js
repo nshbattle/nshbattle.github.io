@@ -42,7 +42,7 @@ function panel(title,body,tail=''){
 }
 function pickOptions(list,all){return [['',all],...[...new Set(list)].map(x=>[x,x])]}
 function currentState(){
- return {archiveOpponent,archiveKey,path:db[mid].path,gid,tab,sortKey,dir,scope,rankFilters,search,jobFilter,versusRoleFilter,versusGuildFilter,duelMetric,duelMode,duelJob,compareSearch,base:db[compareId]?.path,multi,leagueKey,historyQuery,historyName,historyMetric,historyJob,historySide,hide:[...hiddenFields]}
+ return {archiveOpponent,archiveKey,path:db[mid].path,gid,tab,sortKey,dir,scope,rankFilters,search,jobFilter,versusRoleFilter,versusGuildFilter,duelMetric,duelMode,duelJob,compareSearch,archiveType,base:reportAt(compareId)?.path,multi,leagueKey,historyQuery,historyName,historyMetric,historyJob,historySide,hide:[...hiddenFields]}
 }
 const hiddenFields=new Set(readPref('fields',[]));
 function restoreState(){
@@ -64,7 +64,7 @@ function restoreState(){
  duelJob=str('duelJob');duelMode=state.duelMode==='share'?'share':'value';
  if(labelOf(state.duelMetric))duelMetric=state.duelMetric;
 
- compareSearch=str('compareSearch');compareId=db.findIndex(m=>m.path===state.base);
+ compareSearch=str('compareSearch');compareId=db.findIndex(m=>m.path===state.base);pendingBase=compareId<0&&state.tab===4&&state.multi==='pair'?str('base'):'';archiveType=!privateMode&&archiveTypes.has(state.archiveType)?state.archiveType:'';
  multi=['league','archive'].includes(state.multi)?state.multi:'pair';
  leagueKey=labelOf(state.leagueKey)?state.leagueKey:'kill';
  historyName=str('historyName');historyQuery=str('historyQuery');historyOwner=historyName;
@@ -229,19 +229,22 @@ function leagueView(){
 }
 let archiveOpponent='',archiveKey='tower';
 function archiveView(){
- const list=db.flatMap((m,i)=>getGuild(m)?[{i,opp:m.guilds.filter(g=>g.name!==gid).map(g=>g.name).join('、'),players:getGuild(m).players}]:[]);
+ const list=archiveIndices().filter(i=>!archiveType||(i<db.length?arenaType:otherType)===archiveType).map(i=>{
+  const m=reportAt(i),own=archiveGuild(m),others=m.guilds.filter(g=>g!==own);
+  return {i,own,opp:others.map(g=>g.name).join('、'),players:own.players,others}
+ });
  if(!list.some(r=>r.opp===archiveOpponent))archiveOpponent='';
  const rows=list.filter(r=>!archiveOpponent||r.opp===archiveOpponent);
  const counts=new Map(),jobs=new Set(),k=archiveKey;
  for(const {players} of rows)for(const p of players){jobs.add(role(p));counts.set(p.name,(counts.get(p.name)||0)+1)}
- const data=rows.map(r=>({...r,s:stats(r.players),other:stats(db[r.i].guilds.filter(g=>g.name!==gid).flatMap(g=>g.players))}));
- return panel(`${gid} · 历史交战`, `<div class="tools">对手 ${choose('archiveOpponent',pickOptions(list.map(r=>r.opp),'全部帮会'),archiveOpponent)} 指标 ${choose('archiveKey',metrics,k)} · ${rows.length} 场</div>`+
- grid(['场次','对手','胜负','人数',E(gid)+' · '+labelOf(k),'对方','差值','本帮较上场','击杀','人伤','建筑伤害','重伤'],data.map(({i,opp,players,s,other},j)=>[E(fixtures[i].label),E(opp),outcome(db[i],gid),players.length,duelValue(k,s[k]),duelValue(k,other[k]),diffValue(k,s[k]-other[k]),j?diffValue(k,s[k]-data[j-1].s[k]):'—',...['kill','damage','tower','death'].map(x=>duelValue(x,s[x]))])),'胜负来自游戏结算，未收录的场次不推断。')+
- panel('职业配置变化',grid(['场次',...[...jobs].map(E)],rows.map(r=>[E(fixtures[r.i].label),...[...jobs].map(j=>r.players.filter(p=>role(p)===j).length)])))+
+ const data=rows.map(r=>({...r,s:stats(r.players),other:stats(r.others.flatMap(g=>g.players))}));
+ return panel(`${gid} · 历史交战`, `<div class="tools">${privateMode?'':choose('archiveType',[['','全部场次'],['official','正式联赛'],['guild','帮会约战']],archiveType)} 对手 ${choose('archiveOpponent',pickOptions(list.map(r=>r.opp),'全部帮会'),archiveOpponent)} 指标 ${choose('archiveKey',metrics,k)} · ${rows.length} 场</div>`+
+ grid(['场次','对手','胜负','人数',E(gid)+' · '+labelOf(k),'对方','差值','本帮较上场','击杀','人伤','建筑伤害','重伤'],data.map(({i,opp,players,s,other},j)=>[E(archiveLabel(i)),E(opp),outcome(reportAt(i),archiveGuild(reportAt(i)).name),players.length,duelValue(k,s[k]),duelValue(k,other[k]),diffValue(k,s[k]-other[k]),j?diffValue(k,s[k]-data[j-1].s[k]):'—',...['kill','damage','tower','death'].map(x=>duelValue(x,s[x]))])),'胜负来自游戏结算，未收录的场次不推断。')+
+ panel('职业配置变化',grid(['场次',...[...jobs].map(E)],rows.map(r=>[E(archiveLabel(r.i)),...[...jobs].map(j=>r.players.filter(p=>role(p)===j).length)])))+
  panel('成员出勤 · 按参战次数排列',grid(['玩家','参战次数','出勤率'],[...counts].sort((a,b)=>b[1]-a[1]).map(([n,c])=>[`<button class="player-link" data-full="${E(n)}">${E(n)}</button>`,c,shareOf(c,rows.length)])),'出勤率按筛选范围内该帮会全部场次计算，未区分入帮时间。')
 }
 function multiView(ps,ctx){
- const nav=`<div class="tools panel multi-tabs">${[['pair','两场对比'],...(arenaType==='official'?[]:[['league','整组复盘']]),['archive',arenaType==='practice'?'个人约战档案':'帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}</span></div>`;
+ const nav=`<div class="tools panel multi-tabs">${[['pair','两场对比'],...(arenaType==='official'?[]:[['league','整组复盘']]),['archive',arenaType==='practice'?'个人约战档案':'帮会档案']].map(([v,title])=>`<button data-multi="${v}" aria-pressed="${multi===v}">${title}</button>`).join('')}<span class="small">当前帮会 · ${E(gid)}${!privateMode&&guildAliases.has(gid)?'　已合并仗剑、降临、降临♡':''}</span></div>`;
  if(multi==='pair'){compareView(ps,ctx);$('view').insertAdjacentHTML('afterbegin',nav)}
  else $('view').innerHTML=nav+(multi==='league'?leagueView():archiveView())
 }
@@ -332,6 +335,7 @@ function bindExtras(){
    case 'peerSide':peerSide=v;return selectDuty(null);
    case 'leagueKey':leagueKey=v;break;
    case 'archiveKey':archiveKey=v;break;
+   case 'archiveType':archiveType=v;archiveOpponent='';break;
    case 'archiveOpponent':archiveOpponent=v;break;
    case 'pastJob':historyJob=v;historySide='';break;
    case 'pastSide':historySide=v;break;

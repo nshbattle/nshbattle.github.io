@@ -95,13 +95,29 @@ function groupMatches(matches){
 function fixtureOptions(choices,value){
  return options([...choices].sort(([a],[b])=>b-a),value)
 }
+const guildAliases=new Set(['仗剑','降临','降临♡']);
+let archiveType='',pendingBase='';
+function archiveGuild(m){
+ return getGuild(m,gid)||(!privateMode&&guildAliases.has(gid)?m.guilds.find(g=>guildAliases.has(g.name)):undefined)
+}
+function archiveIndices(){
+ return db.concat(privateMode?[]:extraMatches).map((m,i)=>i).filter(i=>archiveGuild(reportAt(i)))
+ .sort((a,b)=>reportAt(a).file.localeCompare(reportAt(b).file,'en',{numeric:true}))
+}
+function archiveLabel(i){
+ if(privateMode)return fixtures[i].label;
+ const type=i<db.length?arenaType:otherType;
+ if(i<db.length)return archiveTypes.get(type)+' · '+fixtures[i].label;
+ const m=reportAt(i),day=m.file.slice(0,8);
+ const peers=extraMatches.filter(x=>x.file.startsWith(day)&&x.guilds.every(g=>getGuild(m,g.name)));
+ return historyMatchLabel({match:i})+(type==='guild'&&peers.length>1?' · 第'+(peers.indexOf(m)+1)+'场':'')
+}
 function compareChoices(){
- const rows=series.flatMap(s=>s.ids).filter(i=>i!==mid&&getGuild(db[i],gid)).map(i=>[i,fixtures[i].label]);
  const peer=fixtures[mid].peer;
- return rows.sort(([a],[b])=>Number(b===peer)-Number(a===peer));
+ return archiveIndices().reverse().filter(i=>i!==mid).map(i=>[i,archiveLabel(i)]).sort(([a],[b])=>Number(b===peer)-Number(a===peer))
 }
 let displayedTab;
-async function render(){if(arenaType==="official"&&multi==="league")multi="pair";const token=++renderToken;try{if(!db.length)return;if(!matchLoaded(mid)){$('view').innerHTML='<div class="panel empty">正在读取本场战报…</div>';await loadMatch(mid)}if(token!==renderToken)return;if(!getGuild())gid=db[mid].guilds[0].name;if(tab===4&&multi==='archive'){await loadArchive(db.map((m,i)=>getGuild(m)?i:-1).filter(i=>i>=0),token)}else if(tab===4&&multi==='league'){const other=fixtures[mid].peer;if(other!==undefined)await loadMatch(other)}else if(tab===4){const choices=compareChoices();if(choices.length){if(!choices.some(([i])=>i===compareId))compareId=choices[0][0];if(!matchLoaded(compareId)){$('view').innerHTML='<div class="panel empty">正在读取对比场次…</div>';await loadMatch(compareId)}}}if(token!==renderToken)return;const before=dashboardMotion.capture();renderCore();afterView();
+async function render(){if(arenaType==="official"&&multi==="league")multi="pair";const token=++renderToken;try{if(!db.length)return;if(!matchLoaded(mid)){$('view').innerHTML='<div class="panel empty">正在读取本场战报…</div>';await loadMatch(mid)}if(token!==renderToken)return;if(!getGuild())gid=db[mid].guilds[0].name;if(tab===4&&multi!=='league'&&!privateMode){await loadCatalog();if(token!==renderToken)return;if(pendingBase){compareId=db.concat(extraMatches).findIndex(m=>m.path===pendingBase);pendingBase=''}}if(tab===4&&multi==='archive'){await loadArchive(archiveIndices(),token)}else if(tab===4&&multi==='league'){const other=fixtures[mid].peer;if(other!==undefined)await loadMatch(other)}else if(tab===4){const choices=compareChoices();if(choices.length){if(!choices.some(([i])=>i===compareId))compareId=choices[0][0];if(!matchLoaded(compareId)){$('view').innerHTML='<div class="panel empty">正在读取对比场次…</div>';await loadMatch(compareId)}}}if(token!==renderToken)return;const before=dashboardMotion.capture();renderCore();afterView();
 const changed=displayedTab!==undefined&&displayedTab!==tab;
 displayedTab=tab;dashboardMotion.apply(before,changed);
 if(typeof battleFilms!=='undefined'){
@@ -230,7 +246,7 @@ function groupView(ps,ctx){if(!hasTeams()){$('view').innerHTML='<div class="note
 function squadView(ps,ctx){
  const teams=squadNames.map((_,i)=>ordered(ps,i));
 let pending=ps.filter(p=>p.squad<0);$('view').innerHTML=`<div class="panel"><h2>总团数据汇总</h2>${summaryTable(ps)}</div><div class="squads">${squadNames.map((n,i)=>{const ls=teams[i],g=groupOf(i),squadSize=Math.max(ls.length,teams[i^1]?.length||0);return `<div class="panel"><h3 class="${i>=6?'d':i%2?'b':'a'}">${n}<span>${ls.length}/6 人${ls.some(p=>p.note)?' · '+ls.filter(p=>p.note).length+' 暂配':''}</span></h3>${ls.length?table(ls,ctx,{g,total:true,squadSize}):'<div class="empty">待分配人员</div>'}</div>`}).join('')}</div>${pending.length?`<div class="panel"><h3>待归队（${pending.length}人）</h3>${table(pending,ctx,{total:true})}</div>`:''}<div class="panel" style="margin-top:14px"><h3>称号及规则</h3><div class="foot">${awardRules.map(([n,k])=>n+'：'+metrics.find(x=>x[0]===k)[1]+'最高').join('　｜　')}　｜　高伤亡：重伤≥10，排除铁衣、素问、奶鸿。<br>击杀=击败+清泉；复活/清泉独立。全帮并列第一均标记；全员为0不授予该项称号。${[2,3].includes(tab)?'* 暂配人员待核对。':''}</div></div>`}
-function compareView(ps,ctx){let choices=compareChoices();if(!choices.length){$('view').innerHTML='<div class="panel empty">请再导入同帮会的一场战报。</div>';return}if(!choices.some(([i])=>i===compareId))compareId=choices[0][0];let other=getGuild(db[compareId],gid).players,a=stats(other),b=stats(ps),q=compareSearch.trim().toLowerCase(),list=ps.filter(p=>!q||p.name.toLowerCase().includes(q)),absent=other.filter(p=>!ps.some(v=>v.name===p.name)&&(!q||p.name.toLowerCase().includes(q)));$('view').innerHTML=`<div class="filters">基准场次 <select id="compare">${fixtureOptions(choices,compareId)}</select></div>${overviewGrid(fixtures[compareId].label,fixtures[mid].label,a,b,true)}<div class="panel"><h2>个人变化 · 同名玩家</h2><div class="filters" style="margin:10px 12px"><input id="compareSearch" type="search" placeholder="搜索玩家ID" value="${E(compareSearch)}"><span class="small">${list.length} 名当前玩家 · 点击姓名查看详情</span></div><div class="scroll"><table class="player-table"><thead><tr><th class="identity">玩家</th><th class="identity">职业</th>${['kill','damage','tower','heal','death'].map(k=>`<th>${metrics.find(x=>x[0]===k)[1]}（基准 → 当前）</th>`).join('')}</tr></thead><tbody>${list.map(p=>{let old=other.find(o=>o.name===p.name);return `<tr><td class="name"><button class="player-link" data-history-name="${E(p.name)}">${E(p.name)}</button></td><td class="job" data-ink="${emblemIndex(role(p))}">${E(role(p))}</td>${['kill','damage','tower','heal','death'].map(k=>`<td>${old?fmt(k,old[k])+' → ': '新增 → '}${fmt(k,p[k])}</td>`).join('')}</tr>`}).join('')}</tbody></table></div><div class="foot">未参加当前场次：${absent.length?absent.map(p=>`<button class="player-link" data-index="${compareId}" data-history-name="${E(p.name)}">${E(p.name)}</button>`).join('、'):'无'}</div></div>`}
+function compareView(ps,ctx){let choices=compareChoices();if(!choices.length){$('view').innerHTML='<div class="panel empty">请再导入同帮会的一场战报。</div>';return}if(!choices.some(([i])=>i===compareId))compareId=choices[0][0];let other=archiveGuild(reportAt(compareId)).players,a=stats(other),b=stats(ps),q=compareSearch.trim().toLowerCase(),list=ps.filter(p=>!q||p.name.toLowerCase().includes(q)),absent=other.filter(p=>!ps.some(v=>v.name===p.name)&&(!q||p.name.toLowerCase().includes(q)));$('view').innerHTML=`<div class="filters">基准场次 <select id="compare">${options(choices,compareId)}</select></div>${overviewGrid(archiveLabel(compareId),archiveLabel(mid),a,b,true)}<div class="panel"><h2>个人变化 · 同名玩家</h2><div class="filters" style="margin:10px 12px"><input id="compareSearch" type="search" placeholder="搜索玩家ID" value="${E(compareSearch)}"><span class="small">${list.length} 名当前玩家 · 点击姓名查看详情</span></div><div class="scroll"><table class="player-table"><thead><tr><th class="identity">玩家</th><th class="identity">职业</th>${['kill','damage','tower','heal','death'].map(k=>`<th>${metrics.find(x=>x[0]===k)[1]}（基准 → 当前）</th>`).join('')}</tr></thead><tbody>${list.map(p=>{let old=other.find(o=>o.name===p.name);return `<tr><td class="name"><button class="player-link" data-history-name="${E(p.name)}">${E(p.name)}</button></td><td class="job" data-ink="${emblemIndex(role(p))}">${E(role(p))}</td>${['kill','damage','tower','heal','death'].map(k=>`<td>${old?fmt(k,old[k])+' → ': '新增 → '}${fmt(k,p[k])}</td>`).join('')}</tr>`}).join('')}</tbody></table></div><div class="foot">未参加当前场次：${absent.length?absent.map(p=>`<button class="player-link" data-index="${compareId}" data-guild="${E(archiveGuild(reportAt(compareId)).name)}" data-history-name="${E(p.name)}">${E(p.name)}</button>`).join('、'):'无'}</div></div>`}
 function historyCatalog(){return catalog||[]}
 function historyMatchLabel(rec){
  if(privateMode)return fixtures[rec.match].label;

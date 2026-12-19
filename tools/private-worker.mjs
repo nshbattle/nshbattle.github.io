@@ -83,7 +83,7 @@ async function archive(request,env,u,admin=false,digest=''){
  if(admin&&op==='catalog'){
   await db.batch([q('CREATE TABLE IF NOT EXISTS films(id TEXT PRIMARY KEY,fixture TEXT UNIQUE NOT NULL,bytes INTEGER NOT NULL,info TEXT NOT NULL,ready INTEGER DEFAULT 0)'),q('CREATE TABLE IF NOT EXISTS pieces(film TEXT,part INTEGER,body TEXT NOT NULL,PRIMARY KEY(film,part))')]);
   const fixtures=(await Promise.all(['data','data/official'].map(async root=>{
-   const r=await fetch(origin+'/'+root+'/index.json',{redirect:'error'});
+   const r=await fetch(origin+'/'+root+'/index.json?catalog='+Math.floor(Date.now()/60000),{redirect:'manual'});
    if(!r.ok)return [];
    return (await r.json()).matches.map(m=>[m.path,(root==='data'?'公开约战':'正式联赛')+' · '+m.file])
   }))).flat();
@@ -100,7 +100,7 @@ async function archive(request,env,u,admin=false,digest=''){
    if(!/^private:[0-9a-f]{64}$/.test(match)||!await q('SELECT id FROM reports WHERE id=?',match.slice(8)).first())return deny()
   }else{
    const root=match.startsWith('data/official/')?'data/official':'data';
-   const index=await (await fetch(origin+'/'+root+'/index.json',{redirect:'error'})).json();
+   const index=await (await fetch(origin+'/'+root+'/index.json?catalog='+Math.floor(Date.now()/60000),{redirect:'manual'})).json();
    if(!index.matches.some(m=>m.path===match))return deny()
   }
   if(+request.headers.get('content-length')>450000)return send({},413);

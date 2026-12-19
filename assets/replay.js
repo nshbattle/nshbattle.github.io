@@ -14,6 +14,25 @@ async function request(params,token,body,signal){
  }
  return r.json()
 }
+function battleEvents(rows){
+ const out=[],last=new Map();
+ for(const row of rows){
+  const e=row.slice(),name=e[3];
+  if(e[2]==='抢龙'||/雷剑|墨先生|怒厄沙傀|完成了?(试炼|挑战)/.test(name)){
+   const boss=name.match(/谪仙雷剑|雷剑|墨先生|怒厄沙傀/)?.[0];
+   const dragon=/大龙|怒厄沙傀|挑战/.test(name)?'大龙':'小龙';
+   e[2]='抢龙';e[3]=dragon+(boss?' · '+boss:'');
+   const key=e[1]+dragon,prev=last.get(key);
+   if(prev&&e[0]-prev[0]<=12&&e[0]>=prev[0]){
+    if(boss&&!prev[3].includes(' · '))prev[3]=e[3];
+    continue
+   }
+   last.set(key,e)
+  }
+  out.push(e)
+ }
+ return out
+}
 function validate(d){
  const num=x=>Number.isFinite(x)&&x>=0,side=t=>['blue','orange'].includes(t);
  if(!['blue','orange'].every(t=>Array.isArray(d?.initial?.[t])&&d.initial[t].length===3&&d.initial[t].every(x=>x===null||num(x)))||
@@ -97,7 +116,7 @@ async function show(match,token){
   validate(info.data);
   const button=document.createElement('button');
   button.style='font:600 14px system-ui;border:1px solid #dbe7f6;border-radius:14px;background:linear-gradient(110deg,#f8fbff,#edf4ff,#f6f3ff);padding:13px 18px;margin:0 0 12px;width:100%;text-align:left;color:#1558a6;cursor:pointer';
-  function label(){button.textContent='▶　战场回放　·　'+mb(info.bytes)+'　 ·　'+info.data.events.length+' 个事件'}
+  function label(){button.textContent='▶　战场回放　·　'+mb(info.bytes)+'　 ·　'+battleEvents(info.data.events).length+' 个事件'}
   label();root.append(button);wrap.hidden=false;
   button.onclick=async()=>{
    if(root.querySelector('video')){
@@ -123,15 +142,27 @@ async function show(match,token){
 }
 
 function mount(parent,data,url){
- const panel=document.createElement("div");panel.innerHTML="<style>\n*{box-sizing:border-box}:host{margin:0;background:linear-gradient(130deg,#e3efff,transparent 44%),radial-gradient(ellipse at 95% 0,#fbe8e0,transparent 48%),#f5f7fb;color:#172638;font:15px system-ui;font-variant-numeric:tabular-nums;display:block}main{width:min(960px,96%);margin:auto;padding:28px 0}header,footer,.line,.tools{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:24px;letter-spacing:-.6px;margin:0}small,footer,p{color:#576980;font-size:13px}article,details{margin-top:18px;border-radius:24px;background:#ffffffed;box-shadow:0 10px 38px #1834560d;padding:22px}.grid{display:grid;grid-template-columns:1fr minmax(300px,54%) 1fr;gap:22px;align-items:center}.blue{--ink:#2164bd;--fade:#ebf4ff}.orange{--ink:#b4401b;--fade:#fff2e9}h2{font-size:16px;margin:0;color:var(--ink)}.orange{text-align:right}h2:before,.event:before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--ink)}.stat{margin-top:20px}strong{font-size:26px;display:block;letter-spacing:-.6px;margin:3px 0}i{display:block;height:5px;border-radius:6px;background:#ecf0f5;overflow:hidden}i:after{content:'';display:block;width:var(--w);height:100%;background:var(--ink);opacity:.76}.orange i{transform:rotate(180deg)}.stage{text-align:center}#clock{font-size:30px;font-weight:700;letter-spacing:1px;display:block;margin:2px auto 12px}video{width:100%;display:block;cursor:zoom-in;outline:1px solid #1a38551c;border-radius:9px}button,select{border:0;font:inherit;color:#213957;cursor:pointer;padding:9px 14px;background:#f0f4fa;border-radius:20px}button:active{transform:scale(.96)}#play{background:#145fc8;color:white;min-width:76px}.timeline{position:relative;margin:28px 8px 12px}input{margin:0 -8px;width:calc(100% + 16px);accent-color:#1665ca}.pin{position:absolute;top:-7px;height:6px;width:3px;background:var(--ink);border-radius:3px;pointer-events:none}.pin.orange{top:20px}footer{margin-top:16px;padding:0 8px;flex-wrap:wrap}summary{font-weight:650;cursor:pointer}#list{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.event{font-size:13px;background:var(--fade);color:var(--ink);border-radius:10px}.event.current{outline:1.5px solid var(--ink)}.big .grid{grid-template-columns:1fr 1fr}.big .stage{grid-row:1;grid-column:1/-1;max-width:720px;margin:auto;width:100%}.big .stat{display:inline-block;margin:8px 5px}.big video{cursor:zoom-out}\n@media(max-width:740px){main{padding:16px 0}article,details{padding:14px}.grid{grid-template-columns:1fr 1fr;gap:12px}.stage{grid-row:1;grid-column:1/-1}video{max-width:460px;margin:auto}.side{display:grid;gap:8px;grid-template-columns:1fr 1fr}.stat{margin:0}.stat:nth-child(2),h2{grid-column:1/-1}strong{font-size:18px}.stat:nth-child(2) strong{font-size:23px}.tools{gap:4px}button,select{font-size:13px;padding:9px}h1{font-size:20px}.tools small{font-size:11px}#play{min-width:52px}#zoom{display:none}.big video{max-width:none}.big .stat{margin:0}}\nmain{padding:4px 0 14px}article{margin-top:0} [hidden]{display:none!important}</style><main><article><div class=grid><div class=\"side blue\" id=blue></div><div class=stage><small>对局剩余时间</small><output id=clock></output><video id=map muted playsinline preload=auto ></video></div><div class=\"side orange\" id=orange></div></div>\n<div class=timeline><input aria-label=\"回放进度\" type=range min=0 max=68 step=.001 value=0 id=seek></div>\n<div class=tools><button id=play>播放</button><small id=elapsed></small><button id=prev>上一处</button><button id=next>下一处</button><select id=speed aria-label=\"速度\"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select><button id=zoom>放大地图</button></div></article>\n<details open><summary>战场事件 · 点击提前 5 秒回看</summary><div id=list></div></details>\n<footer><span>地图上方为资源和人数，下方为士气。点击地图放大。</span><button id=save>保存战况数据</button></footer><p id=notice></p></main>\n";parent.append(panel);const root=panel;
+ const panel=document.createElement("div");panel.innerHTML="<style>\n*{box-sizing:border-box}:host{margin:0;background:linear-gradient(130deg,#e3efff,transparent 44%),radial-gradient(ellipse at 95% 0,#fbe8e0,transparent 48%),#f5f7fb;color:#172638;font:15px system-ui;font-variant-numeric:tabular-nums;display:block}main{width:min(960px,96%);margin:auto;padding:28px 0}header,footer,.line,.tools{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:24px;letter-spacing:-.6px;margin:0}small,footer,p{color:#576980;font-size:13px}article,details{margin-top:18px;border-radius:24px;background:#ffffffed;box-shadow:0 10px 38px #1834560d;padding:22px}.grid{display:grid;grid-template-columns:1fr minmax(300px,54%) 1fr;gap:22px;align-items:center}.blue{--ink:#2164bd;--fade:#ebf4ff}.orange{--ink:#b4401b;--fade:#fff2e9}h2{font-size:16px;margin:0;color:var(--ink)}.orange{text-align:right}h2:before,.event:before{content:'';display:inline-block;width:8px;height:8px;margin-right:7px;border-radius:50%;background:var(--ink)}.stat{margin-top:20px}strong{font-size:26px;display:block;letter-spacing:-.6px;margin:3px 0}i{display:block;height:5px;border-radius:6px;background:#ecf0f5;overflow:hidden}i:after{content:'';display:block;width:var(--w);height:100%;background:var(--ink);opacity:.76}.orange i{transform:rotate(180deg)}.stage{text-align:center}#clock{font-size:30px;font-weight:700;letter-spacing:1px;display:block;margin:2px auto 12px}video{width:100%;display:block;cursor:zoom-in;outline:1px solid #1a38551c;border-radius:9px}button,select{border:0;font:inherit;color:#213957;cursor:pointer;padding:9px 14px;background:#f0f4fa;border-radius:20px}button:active{transform:scale(.96)}#play{background:#145fc8;color:white;min-width:76px}.timeline{position:relative;margin:28px 8px 12px}input{margin:0 -8px;width:calc(100% + 16px);accent-color:#1665ca}.pin{position:absolute;top:-7px;height:6px;width:3px;background:var(--ink);border-radius:3px;pointer-events:none}.pin.orange{top:20px}footer{margin-top:16px;padding:0 8px;flex-wrap:wrap}summary{font-weight:650;cursor:pointer}#list{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.event{font-size:13px;background:var(--fade);color:var(--ink);border-radius:10px}.event.current{outline:1.5px solid var(--ink)}.big .grid{grid-template-columns:1fr 1fr}.big .stage{grid-row:1;grid-column:1/-1;max-width:720px;margin:auto;width:100%}.big .stat{display:inline-block;margin:8px 5px}.big video{cursor:zoom-out}\n@media(max-width:740px){main{padding:16px 0}article,details{padding:14px}.grid{grid-template-columns:1fr 1fr;gap:12px}.stage{grid-row:1;grid-column:1/-1}video{max-width:460px;margin:auto}.side{display:grid;gap:8px;grid-template-columns:1fr 1fr}.stat{margin:0}.stat:nth-child(2),h2{grid-column:1/-1}strong{font-size:18px}.stat:nth-child(2) strong{font-size:23px}.tools{gap:4px}button,select{font-size:13px;padding:9px}h1{font-size:20px}.tools small{font-size:11px}#play{min-width:52px}#zoom{display:none}.big video{max-width:none}.big .stat{margin:0}}\nmain{padding:4px 0 14px}article{margin-top:0} [hidden]{display:none!important}</style><main><article><div class=grid><div class=\"side blue\" id=blue></div><div class=stage><small>对局剩余时间</small><output id=clock></output><video id=map muted playsinline preload=auto ></video></div><div class=\"side orange\" id=orange></div></div>\n<div class=timeline><input aria-label=\"回放进度\" type=range min=0 max=68 step=.001 value=0 id=seek></div>\n<div class=tools><button id=play>播放</button><small id=elapsed></small><button id=prev>上一处</button><button id=next>下一处</button><select id=speed aria-label=\"速度\"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option></select><button id=zoom>放大地图</button></div></article>\n<details open><summary>战场事件 · 对局倒计时 · 点击提前 5 秒回看</summary><div id=list></div></details>\n<footer><span>地图上方为资源和人数，下方为士气。点击地图放大。</span><button id=save>保存战况数据</button></footer><p id=notice></p></main>\n";parent.append(panel);const root=panel;
 const $=id=>root.querySelector('#'+id),v=$('map'),seek=$('seek'),teams=['blue','orange'],labels=['小塔总血量','剩余小塔','大旗血量'],fmt=n=>[Math.floor(n/60),Math.floor(n%60)].map(x=>String(x).padStart(2,'0')).join(':');
 for(const t of teams)$(t).innerHTML='<h2>'+(t==='blue'?'我方':'敌方')+'</h2>'+labels.map(l=>'<div class=stat><small>'+l+'</small><strong></strong><i></i></div>').join('');
-const events=data.events,points=[...new Set(events.map(e=>e[0]))];
+function gameClock(s,recorded){
+ if(Number.isFinite(recorded))return fmt(recorded);
+ const c=data.clock;
+ let lo=0,hi=c.length;
+ while(lo<hi){const i=(lo+hi)>>1;if(c[i][0]<=s)lo=i+1;else hi=i}
+ const a=c[lo-1],b=c[lo];
+ if(a&&s-a[0]<2)return fmt(a[1]);
+ if(a&&s-a[0]<=15&&a[1]>=s-a[0]&&(!b||b[1]<=a[1]))return '约'+fmt(Math.ceil(a[1]-s+a[0]));
+ if(b&&b[0]-s<5&&(!a||b[1]<=a[1]))return '约'+fmt(Math.round(b[1]+b[0]-s));
+ if(!c.length&&Number.isFinite(v.duration))return '约'+fmt(Math.max(0,Math.ceil(v.duration-s)));
+ return '--:--'
+}
+const events=battleEvents(data.events),points=[...new Set(events.map(e=>e[0]))];
 const summary=document.createElement('p'),counts=new Map();
 root.querySelector('details').append(summary);
 const toast=document.createElement('div');toast.style='min-height:26px;font-size:14px';v.before(toast);
-const desc=e=>(e[1]==='blue'?'我方':'敌方')+' · '+e[2]+' '+e[3];
-$('notice').textContent='数值和事件由本地识别，仅供复核。— 表示尚未确认，读数可能滞后。'+(data.warnings||[]).join(' ')+(data.skipped?' 跳过识别 '+data.skipped+' 次':'');
+const desc=e=>(e[1]==='blue'?'我方':'敌方')+(e[2]==='抢龙'?'抢到'+e[3]:' · '+e[2]+' '+e[3]);
+$('notice').textContent='事件优先采用游戏对局倒计时。约表示估算，未录到计时时按视频结尾倒推。— 表示尚未确认，读数可能滞后。'+(data.warnings||[]).join(' ')+(data.skipped?' 跳过识别 '+data.skipped+' 次':'');
 if(!events.length){
  root.querySelector('details').hidden=true;
  $('prev').hidden=$('next').hidden=true;
@@ -141,15 +172,14 @@ for(const e of events){
  const [s,t,k,n]=e;
  if(k==='技能'){let c=counts.get(n)||[0,0];c[t==='blue'?0:1]++;counts.set(n,c)}
 
- const b=document.createElement('button');b.className='event '+t;b.textContent=fmt(s)+'　'+desc(e);b.onclick=()=>jump(s-5);$('list').append(b);
+ const b=document.createElement('button');b.className='event '+t;b.textContent=gameClock(s,e[4])+'　'+desc(e);b.onclick=()=>jump(s-5);$('list').append(b);
  const dot=document.createElement('span');dot.className='pin '+t;seek.parentElement.append(dot)
 }
 if(counts.size)summary.textContent='技能次数（我方 / 敌方）　'+Array.from(counts,([n,c])=>n+' '+c.join(' / ')).join('　');
 let last=-1,raf;
 function draw(){
  const s=v.currentTime,d=v.duration||68;seek.value=s;$('elapsed').textContent=fmt(s)+' / '+fmt(d);
- const clock=data.clock.filter(c=>c[0]<=s).at(-1);
- $('clock').textContent=clock&&s-clock[0]<4?fmt(clock[1]):'--:--';
+ $('clock').textContent=gameClock(s);
  const live=events.filter(e=>e[0]<=s&&e[0]>s-4);
  const key=live.map(e=>e.join()).join('|');
  if(key!==toast.dataset.key){toast.dataset.key=key;toast.replaceChildren();for(const e of live){const span=document.createElement('span');span.className=e[1];span.style.color='var(--ink)';span.textContent=desc(e)+'　';toast.append(span)}}
@@ -160,7 +190,9 @@ function draw(){
  const recent=events.filter(e=>e[0]<=s).at(-1);
  Array.from($('list').children).forEach((el,i)=>el.classList.toggle('current',events[i][0]===recent?.[0]))
 }
-function setup(){seek.max=v.duration;root.querySelectorAll('.pin').forEach((e,i)=>e.style.left=100*events[i][0]/v.duration+'%');draw()}
+function setup(){
+ Array.from($('list').children).forEach((el,i)=>{const e=events[i];el.textContent=gameClock(e[0],e[4])+'　'+desc(e)});
+ seek.max=v.duration;root.querySelectorAll('.pin').forEach((e,i)=>e.style.left=100*events[i][0]/v.duration+'%');draw()}
 function tick(){if(!v.isConnected)return;draw();if(!v.paused)raf=requestAnimationFrame(tick)}
 v.onerror=()=>$('notice').textContent='视频无法解码，请尝试用新版浏览器打开。';v.onloadedmetadata=setup;if(v.readyState)setup();draw();v.onseeked=v.ontimeupdate=draw;
 v.onplay=()=>{$('play').textContent='暂停';cancelAnimationFrame(raf);tick()};v.onpause=()=>{$('play').textContent='播放';cancelAnimationFrame(raf);draw()};

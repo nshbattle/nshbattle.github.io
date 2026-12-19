@@ -350,52 +350,15 @@ function overviewGrid(left,right,a,b,pair=false){
 }
 
 
-const battleSections=[['settle','本场结算'],['overview','综合数据'],['duel','双方前五与职业对比'],['versusRank','个人排行']];
-function battleMenu(){
- return `<div class="directory-rail"><aside id="battleMenu" class="battle-menu">
- <div class="directory-title"><span aria-hidden="true">☰</span> 对比目录</div>
- <div id="directoryBody"><nav aria-label="对比页快速跳转">${battleSections.filter(([id])=>id!=="settle"||db[mid].settlement).map(([id,label],i)=>`<button data-section="${id}" ${i===0?'aria-current="location"':''}><span>0${i+1}</span>${label}</button>`).join('')}</nav>
- <div class="menu-sort"><label for="battleSort">排行排序</label><select id="battleSort">${options([['score','职责评分'],...metrics],scoreOrder?'score':sortKey)}</select><button ${scoreOrder?'data-score-sort':'data-sort="'+sortKey+'"'}>${(scoreOrder||dir)<0?'↓ 降序':'↑ 升序'}</button></div>
- <button data-action="top">↑ 回顶部</button></div></aside></div>`
-}
-function jumpBattle(id){
- const target=$(id),menu=$('battleMenu');
- if(!target||!menu)return;
- target.style.scrollMarginTop=(menu.closest('.directory-rail').offsetHeight+12)+'px';
- target.scrollIntoView({block:'start'});
- updateDirectory()
-}
-function updateDirectory(){
- const menu=$('battleMenu');
- if(!menu||tab!==5)return;
- const edge=menu.closest('.directory-rail').offsetHeight+32;
- let current=battleSections.find(([id])=>$(id))||battleSections[1];
- for(const item of battleSections)if($(item[0])?.getBoundingClientRect().top<=edge)current=item;
- if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-2)current=battleSections.at(-1);
- const active=menu.querySelector('[aria-current]');
- if(active?.dataset.section===current[0])return;
- active?.removeAttribute('aria-current');
- menu.querySelector(`[data-section="${current[0]}"]`).setAttribute('aria-current','location');
-
-}
-let directoryFrame=0;
-function scheduleDirectory(){
- if(tab!==5||directoryFrame||typeof requestAnimationFrame!=='function')return;
- directoryFrame=requestAnimationFrame(()=>{directoryFrame=0;updateDirectory()})
-}
-window.addEventListener('scroll',scheduleDirectory,{passive:true});
-window.addEventListener('resize',scheduleDirectory);
 function versusView(){let gs=db[mid].guilds;if(gs.length<2){$('view').innerHTML='<div class="panel empty">本场只有一个帮会的战报，暂无双方对比。</div>';return}let [a,b]=gs,sa=stats(a.players),sb=stats(b.players),ca=context(a.players),cb=context(b.players),jobs=[...new Set([...Object.keys(ca.by),...Object.keys(cb.by)])].sort((x,y)=>x.localeCompare(y,'zh'));let metric=scoreOrder?'职责评分':labelOf(sortKey);if(versusRoleFilter&&!jobs.includes(versusRoleFilter))versusRoleFilter='';if(versusGuildFilter&&!gs.some(g=>g.name===versusGuildFilter))versusGuildFilter='';let ranks=[...a.players.map(p=>({p,g:a.name,ctx:ca})),...b.players.map(p=>({p,g:b.name,ctx:cb}))].filter(x=>(!versusRoleFilter||role(x.p)===versusRoleFilter)&&(!versusGuildFilter||x.g===versusGuildFilter)).sort((x,y)=>{
  if(scoreOrder){
   const u=rating(db[mid],getGuild(db[mid],x.g),x.p).total,v=rating(db[mid],getGuild(db[mid],y.g),y.p).total;
   return u===null||v===null?Number(u===null)-Number(v===null):scoreOrder*(u-v)
  }
- return dir*(x.p[sortKey]-y.p[sortKey])||x.p.name.localeCompare(y.p.name,'zh')});$('view').innerHTML='<div class="battle-layout">'+battleMenu()+'<div class="battle-content">'+settlementPanel(db[mid])+'<div id="overview">'+overviewGrid(`${a.name}（${a.players.length}人）`,`${b.name}（${b.players.length}人）`,sa,sb)+recap(a,b)+`</div>${scoreBoard(a,b)}${jobSummary(a,b,ca,cb)}<div class="panel" id="versusRank"><h2>双方个人排行榜 · ${metric}（${ranks.length}人）</h2><div class="versus-role-filter"><span class="small">点击帮会或职业筛选，可组合使用</span>${versusGuildFilter?`<button class="guild-pill guild-filter-link ${versusGuildFilter===a.name?'home':'away'} active" data-versus-guild="${E(versusGuildFilter)}" aria-pressed="true" title="取消帮会筛选">${E(versusGuildFilter)} ×</button>`:""}${versusRoleFilter?`<button class="role-filter-link active" data-versus-role="${E(versusRoleFilter)}" aria-pressed="true" title="取消职业筛选">${E(versusRoleFilter)} ×</button>`:""}${versusRoleFilter||versusGuildFilter?'<button data-versus-clear>清除筛选</button>':""}</div><div class="scroll"><table class="player-table"><thead><tr><th class="identity">#</th><th class="identity">玩家ID / 称号</th><th class="${scoreOrder?'metric-selected':''}"><button class="player-link" data-score-sort>职责评分${scoreOrder<0?' ↓':scoreOrder?' ↑':''}</button></th><th class="identity">帮会</th><th class="identity">职业</th>${metrics.map(([k,n])=>`<th data-sort="${k}" class="sortable ${scoreOrder?'':activeMetric(k)}">${n}${!scoreOrder&&sortKey===k?(dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>${ranks.map(({p,g,ctx},i)=>`<tr><td class="rank">${i+1}</td><td class="name"><button class="player-link" data-guild="${E(g)}" data-history-name="${E(p.name)}">${E(p.name)}</button><div class="tags">${tags(p,ctx)}</div></td>${scoreCell(getGuild(db[mid],g),p)}<td class="job"><button type="button" class="guild-pill guild-filter-link ${g===a.name?'home':'away'} ${versusGuildFilter===g?'active':''}" data-versus-guild="${E(g)}" aria-pressed="${versusGuildFilter===g}" title="点击筛选该帮会，再点取消">${E(g)}</button></td><td class="job"><button type="button" class="role-filter-link ${versusRoleFilter===role(p)?'active':''}" data-versus-role="${E(role(p))}" aria-pressed="${versusRoleFilter===role(p)}" title="点击筛选该职业，再点取消">${E(role(p))}</button></td>${metrics.map(([k])=>`<td class="${color(p,k,ctx)} ${scoreOrder?'':activeMetric(k)}">${fmt(k,p[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="foot">称号按各自帮会评选；颜色按所属帮会的同职业均值计算。</div></div></div></div>`;scheduleDirectory()}
+ return dir*(x.p[sortKey]-y.p[sortKey])||x.p.name.localeCompare(y.p.name,'zh')});$('view').innerHTML='<div><div class="battle-content">'+settlementPanel(db[mid])+'<div id="overview">'+overviewGrid(`${a.name}（${a.players.length}人）`,`${b.name}（${b.players.length}人）`,sa,sb)+recap(a,b)+`</div>${scoreBoard(a,b)}${jobSummary(a,b,ca,cb)}<div class="panel" id="versusRank"><h2>双方个人排行榜 · ${metric}（${ranks.length}人）</h2><div class="versus-role-filter"><span class="small">点击帮会或职业筛选，可组合使用</span>${versusGuildFilter?`<button class="guild-pill guild-filter-link ${versusGuildFilter===a.name?'home':'away'} active" data-versus-guild="${E(versusGuildFilter)}" aria-pressed="true" title="取消帮会筛选">${E(versusGuildFilter)} ×</button>`:""}${versusRoleFilter?`<button class="role-filter-link active" data-versus-role="${E(versusRoleFilter)}" aria-pressed="true" title="取消职业筛选">${E(versusRoleFilter)} ×</button>`:""}${versusRoleFilter||versusGuildFilter?'<button data-versus-clear>清除筛选</button>':""}</div><div class="scroll"><table class="player-table"><thead><tr><th class="identity">#</th><th class="identity">玩家ID / 称号</th><th class="${scoreOrder?'metric-selected':''}"><button class="player-link" data-score-sort>职责评分${scoreOrder<0?' ↓':scoreOrder?' ↑':''}</button></th><th class="identity">帮会</th><th class="identity">职业</th>${metrics.map(([k,n])=>`<th data-sort="${k}" class="sortable ${scoreOrder?'':activeMetric(k)}">${n}${!scoreOrder&&sortKey===k?(dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>${ranks.map(({p,g,ctx},i)=>`<tr><td class="rank">${i+1}</td><td class="name"><button class="player-link" data-guild="${E(g)}" data-history-name="${E(p.name)}">${E(p.name)}</button><div class="tags">${tags(p,ctx)}</div></td>${scoreCell(getGuild(db[mid],g),p)}<td class="job"><button type="button" class="guild-pill guild-filter-link ${g===a.name?'home':'away'} ${versusGuildFilter===g?'active':''}" data-versus-guild="${E(g)}" aria-pressed="${versusGuildFilter===g}" title="点击筛选该帮会，再点取消">${E(g)}</button></td><td class="job"><button type="button" class="role-filter-link ${versusRoleFilter===role(p)?'active':''}" data-versus-role="${E(role(p))}" aria-pressed="${versusRoleFilter===role(p)}" title="点击筛选该职业，再点取消">${E(role(p))}</button></td>${metrics.map(([k])=>`<td class="${color(p,k,ctx)} ${scoreOrder?'':activeMetric(k)}">${fmt(k,p[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="foot">称号按各自帮会评选；颜色按所属帮会的同职业均值计算。</div></div></div></div>`}
 $('nav').onclick=e=>{let b=e.target.closest('[data-tab]');if(b&&!b.disabled){tab=+b.dataset.tab;scoreOrder=0;squadSorted=false;summaryKey='';render();if(tab===6){$('historySearch').focus();$('historySearch').select()}}};
 $('match').onchange=e=>{versusRoleFilter='';versusGuildFilter='';mid=+e.target.value;compareId=-1;resetRankFilters();render()};$('guild').onchange=e=>{gid=e.target.value;resetRankFilters();render()};
 $('view').onclick=e=>{
-const section=e.target.closest('[data-section]');
-if(section)return jumpBattle(section.dataset.section);
 const jump=e.target.closest('[data-jump]');
 if(jump){
   const target=$(jump.dataset.jump);
@@ -416,7 +379,7 @@ let b=e.target.closest('[data-job-filter],[data-sort],[data-scope],[data-duel-jo
   next.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
  });
  return;
-}if(b.hasAttribute('data-rank-clear')||b.dataset.rankKind){if(b.hasAttribute('data-rank-clear')){resetRankFilters();search=''}else{const k=b.dataset.rankKind,v=b.dataset.rankValue;if(!Object.prototype.hasOwnProperty.call(rankFilters,k))return;setRankFilter(k,v,true);scope=k}render()}else if(b.hasAttribute('data-versus-clear')||b.dataset.versusRole||b.dataset.versusGuild){if(b.hasAttribute('data-versus-clear')){versusRoleFilter='';versusGuildFilter=''}else if(b.dataset.versusRole){versusRoleFilter=versusRoleFilter===b.dataset.versusRole?'':b.dataset.versusRole}else{versusGuildFilter=versusGuildFilter===b.dataset.versusGuild?'':b.dataset.versusGuild}render().then(()=>jumpBattle('versusRank'))}else if(b.dataset.retry){if(b.dataset.retry==='start')start();else render()}else if(b.dataset.historyName){if(tab===6)openHistory(b.dataset.historyName);else person(b.dataset.historyName,b.dataset.guild||gid,Number(b.dataset.index??mid))}else if(b.dataset.historyMetric){historyMetric=b.dataset.historyMetric;render()}else if(b.dataset.historyMatch!==undefined){const target=+b.dataset.historyMatch;if(target>=db.length){location.href='?arena='+otherType+'#view='+encodeURIComponent(JSON.stringify({path:reportAt(target).path,gid:b.dataset.historyGuild,search:historyName,tab:0}));return}mid=target;compareId=-1;gid=b.dataset.historyGuild;resetRankFilters();search=historyName;tab=0;render()}else if(b.dataset.duelJob){duelJob=duelJob===b.dataset.duelJob?"":b.dataset.duelJob;render()}else if(b.dataset.duelMetric){const local=b.closest('#localDuelMetrics'),top=local?.getBoundingClientRect().top;
+}if(b.hasAttribute('data-rank-clear')||b.dataset.rankKind){if(b.hasAttribute('data-rank-clear')){resetRankFilters();search=''}else{const k=b.dataset.rankKind,v=b.dataset.rankValue;if(!Object.prototype.hasOwnProperty.call(rankFilters,k))return;setRankFilter(k,v,true);scope=k}render()}else if(b.hasAttribute('data-versus-clear')||b.dataset.versusRole||b.dataset.versusGuild){if(b.hasAttribute('data-versus-clear')){versusRoleFilter='';versusGuildFilter=''}else if(b.dataset.versusRole){versusRoleFilter=versusRoleFilter===b.dataset.versusRole?'':b.dataset.versusRole}else{versusGuildFilter=versusGuildFilter===b.dataset.versusGuild?'':b.dataset.versusGuild}render().then(()=>$('versusRank')?.scrollIntoView?.({block:'start'}))}else if(b.dataset.retry){if(b.dataset.retry==='start')start();else render()}else if(b.dataset.historyName){if(tab===6)openHistory(b.dataset.historyName);else person(b.dataset.historyName,b.dataset.guild||gid,Number(b.dataset.index??mid))}else if(b.dataset.historyMetric){historyMetric=b.dataset.historyMetric;render()}else if(b.dataset.historyMatch!==undefined){const target=+b.dataset.historyMatch;if(target>=db.length){location.href='?arena='+otherType+'#view='+encodeURIComponent(JSON.stringify({path:reportAt(target).path,gid:b.dataset.historyGuild,search:historyName,tab:0}));return}mid=target;compareId=-1;gid=b.dataset.historyGuild;resetRankFilters();search=historyName;tab=0;render()}else if(b.dataset.duelJob){duelJob=duelJob===b.dataset.duelJob?"":b.dataset.duelJob;render()}else if(b.dataset.duelMetric){const local=b.closest('#localDuelMetrics'),top=local?.getBoundingClientRect().top;
  duelMetric=b.dataset.duelMetric;
  render().then(()=>{
   if(!local)return;
@@ -432,7 +395,7 @@ $('view').onchange=e=>{const b=e.target;if(b.dataset.include!==undefined){
  if(b.checked)excluded.delete(recordId(r));else excluded.add(recordId(r));
  if(!privateMode)try{localStorage.setItem(omitKey,JSON.stringify([...excluded]))}catch{}
  historyJob=historySide='';render();const picker=document.querySelector('.record-picker');if(picker)picker.open=true;return
- }if(b.id==='battleSort'){scoreOrder=0;if(b.value==='score'){scoreOrder=-1;render();return}sortKey=b.value;dir=sortKey==='death'?1:-1;render()}else if(b.id==='filter'){setRankFilter(scope,b.value);render()}else if(b.id==='compare'){compareId=+b.value;render()}};$('view').oninput=e=>{const id=e.target.id;if(e.isComposing||!['search','compareSearch'].includes(id))return;const value=e.target.value,pos=e.target.selectionStart;if(id==='search')search=value;else compareSearch=value;render();const el=$(id);if(el){el.focus();if(pos!==null)el.setSelectionRange(pos,pos)}};
+ }if(b.id==='filter'){setRankFilter(scope,b.value);render()}else if(b.id==='compare'){compareId=+b.value;render()}};$('view').oninput=e=>{const id=e.target.id;if(e.isComposing||!['search','compareSearch'].includes(id))return;const value=e.target.value,pos=e.target.selectionStart;if(id==='search')search=value;else compareSearch=value;render();const el=$(id);if(el){el.focus();if(pos!==null)el.setSelectionRange(pos,pos)}};
 
 function bindPlayerSearch(id){
  const input=$(id),list=$(id+'List');

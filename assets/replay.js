@@ -6,7 +6,7 @@ async function request(params,token,body,signal){
  const opt={credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',signal};
  if(token)Object.assign(opt,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/octet-stream'},body});
  const r=await fetch((token?'':host)+'/film?'+new URLSearchParams(params),opt);
- if(!r.ok)throw Error(({403:'无权操作或分享已失效',409:'场次已有录像或容量不足',413:'文件过大'})[r.status]||'请求失败，请检查网络后重试');
+ if(!r.ok)throw Error(({429:'本月录像下载额度已用完，下月恢复',403:'无权操作或分享已失效',409:'场次已有录像或容量不足',413:'文件过大'})[r.status]||'请求失败，请检查网络后重试');
  if(params.op==='chunk'){
   const binary=atob(await r.text()),bytes=new Uint8Array(binary.length);
   for(let j=0;j<bytes.length;j++)bytes[j]=binary.charCodeAt(j);
@@ -64,8 +64,8 @@ function manage(token){
   const used=catalog.films.reduce((n,f)=>n+f.bytes,0);
   const average=used/Math.max(1,catalog.films.length)||52.1*1048576;
   const left=Math.max(0,catalog.budget-used);
-  const usage=catalog.r2?(used/1e9).toFixed(3)+' / 9 GB':mb(used)+' / '+mb(catalog.budget);
-  el('filmSpace').textContent=(catalog.r2?'新录像存入 R2':'新录像存入 D1')+' · 录像合计 '+usage+' · 约可再存 '+Math.floor(left/average)+' 场'+(catalog.r2&&used>=8e9?' · 容量预警，请清理旧录像':'');
+  const usage=catalog.cos?(used/1073741824).toFixed(3)+' / 45 GB':mb(used)+' / '+mb(catalog.budget);
+  el('filmSpace').textContent=(catalog.cos?'新录像存入腾讯云 COS（广州）':'新录像存入 D1')+' · 录像合计 '+usage+' · 约可再存 '+Math.floor(left/average)+' 场'+(catalog.cos&&used>=40*1073741824?' · 容量预警，请清理旧录像':'')+(catalog.cos?' · 本月下载预留量 '+mb(catalog.traffic)+' / '+mb(catalog.trafficCap):'');
   const opts=new Map(catalog.fixtures);
   for(const f of catalog.films)if(!opts.has(f.fixture))opts.set(f.fixture,'已下架 · '+f.fixture);
   list.replaceChildren(new Option('选择要绑定的场次',''));
@@ -81,7 +81,7 @@ function manage(token){
  reload.onclick=()=>action(load);
  remove.onclick=()=>action(async()=>{
   if(!record||!confirm('删除 '+list.selectedOptions[0].text+' 的录像和回放数据？原战报不会删除。'))return;
-  await request({op:'remove',match:list.value,id:record.id},token);await load();status.textContent='已删除录像'
+  while((await request({op:'remove',match:list.value,id:record.id},token)).more){status.textContent='正在删除录像分片…'}await load();status.textContent='已删除录像'
  });
  submit.onclick=()=>action(async()=>{
   const match=list.value,files=[...pick.files],movie=files.find(f=>/\.mp4$/i.test(f.name)),json=files.find(f=>/\.json$/i.test(f.name));
@@ -166,7 +166,7 @@ async function show(match,token){
      objectURL=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));films.set(key,objectURL)
     }
     caption('收起战场回放　↑');mount(root,info.data,objectURL)
-   }catch(e){button.textContent='录像加载失败 · 点击重试或刷新页面'}finally{button.disabled=false}
+   }catch(e){button.textContent=e.message?.startsWith('本月录像下载')?e.message:'录像加载失败 · 点击重试或刷新页面'}finally{button.disabled=false}
   }
  }catch(e){if(!signal.aborted){current=null;console.warn('回放暂不可用')}}
 }

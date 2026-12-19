@@ -405,3 +405,22 @@ button.job-line .job-side{min-height:32px}
 .duelOpen{grid-column:1/-1;min-width:0;background:white;border:1px solid #dce5f7;border-radius:9px;overflow:hidden}
 .pairRecap{display:flex;flex-wrap:wrap;justify-content:space-around;padding:12px;gap:10px;font-size:13px}
 @media(max-width:650px){.duelCards{padding:7px;gap:6px}.pairRecap{display:grid;justify-content:start}}
+#duel .duelCard.quietJob:not(:hover):not(:focus-visible):not([aria-expanded=true]){filter:grayscale(1);background:#f2f4f7;opacity:.68;box-shadow:none}
+#dragonCount{text-align:left;white-space:normal;font:inherit;color:inherit}
+#dragonCount:disabled{opacity:1;cursor:default}
+#dragonCount:enabled strong{color:#a76408}
+#dragonCount:enabled small:last-child{color:#345390}
+#dragonHistory[hidden]{display:none}
+@media(min-width:960px){
+.history-summary{grid-template-columns:repeat(6,minmax(0,1fr))}
+.history-summary.support{grid-template-columns:repeat(7,minmax(0,1fr))}
+.history-summary .card{min-width:0;padding:12px 9px}
+.history-summary .card strong{font-size:clamp(16px,1.65vw,22px)}
+}
+@media(max-width:959px){
+.history-summary.support,.history-summary:not(.support){grid-template-columns:repeat(3,minmax(0,1fr))}
+.history-summary.support .card:first-child{grid-column:1/-1}
+}
+@media(max-width:580px){
+.history-summary,.history-summary:not(.support),.history-summary.support{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

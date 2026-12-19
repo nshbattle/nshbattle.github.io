@@ -55,14 +55,17 @@ function manage(token){
   record=catalog.films.find(f=>f.fixture===list.value);
   el('filmVisibility').textContent=!list.value?'':list.value.startsWith('private:')?'私密 · 已有和新建的该场有效分享链接都能观看':'公开 · 任何人打开这场战报都能观看和保存录像';
   remove.hidden=!record;submit.hidden=pick.hidden=!!record;
-  el('filmState').textContent=record?(record.ready?'已发布 ':'未完成，请删除后重新上传 ')+mb(record.bytes):'';
+  el('filmState').textContent=record?(record.ready===1?'已发布 ':'未完成，请删除后重新上传 ')+mb(record.bytes):'';
   pick.value=''
  }
  async function load(){
   const old=list.value;
   catalog=await request({op:'catalog'},token);
   const used=catalog.films.reduce((n,f)=>n+f.bytes,0);
-  el('filmSpace').textContent='录像已占 '+mb(used)+' / '+mb(catalog.budget);
+  const average=used/Math.max(1,catalog.films.length)||52.1*1048576;
+  const left=Math.max(0,catalog.budget-used);
+  const usage=catalog.r2?(used/1e9).toFixed(3)+' / 9 GB':mb(used)+' / '+mb(catalog.budget);
+  el('filmSpace').textContent=(catalog.r2?'新录像存入 R2':'新录像存入 D1')+' · 录像合计 '+usage+' · 约可再存 '+Math.floor(left/average)+' 场'+(catalog.r2&&used>=8e9?' · 容量预警，请清理旧录像':'');
   const opts=new Map(catalog.fixtures);
   for(const f of catalog.films)if(!opts.has(f.fixture))opts.set(f.fixture,'已下架 · '+f.fixture);
   list.replaceChildren(new Option('选择要绑定的场次',''));
@@ -85,6 +88,7 @@ function manage(token){
   if(!match)throw Error('请先选择场次');
   if(files.length!==2||!movie||!json)throw Error('请同时选择同一文件夹的 map.mp4 和 battle.json');
   if(movie.size>90*1048576||json.size>440000)throw Error('单场上限为视频 90 MB、数据 440 KB');
+  if(movie.size+catalog.films.reduce((n,f)=>n+f.bytes,0)>catalog.budget)throw Error('剩余空间不足，请先清理旧录像');
   const data=JSON.parse(await json.text());validate(data);
   if(await movie.slice(4,8).text()!=='ftyp')throw Error('视频格式错误');
   if(!confirm(list.selectedOptions[0].text+'\n'+el('filmVisibility').textContent+'\n请核对场次和录像内容，确认发布 '+mb(movie.size)+'？'))return;

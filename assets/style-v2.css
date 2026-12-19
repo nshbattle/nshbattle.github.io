@@ -428,7 +428,7 @@ button.job-line .job-side{min-height:32px}
 /* Shared light appearance */
 :root{--ink:#1d1d1f;--muted:#66666e;--line:#e6e6eb;--bg:#f5f5f7;--blue:#0066cc;--accent:#0066cc;--wash-blue:#eaf4ff;--surface-shadow:0 1px 3px #16162408,0 4px 16px #16162403}
 body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Segoe UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
-header{background:linear-gradient(110deg,#fff 15%,#f6faff 70%,#f0f5ff);color:var(--ink);border-bottom:1px solid #0000000d;gap:12px}
+header{background:#fff;color:var(--ink);border-bottom:1px solid #0000000d;gap:12px}
 header h1{font-size:clamp(22px,2vw,30px);letter-spacing:-.025em;font-weight:700;line-height:1.25}
 header h1 .heart{color:#007aff;font-weight:500;margin:0 .07em}
 header h1 .subbrand{font-weight:500;color:#5e6067;font-size:.8em}
@@ -450,7 +450,7 @@ select,input[type=search],input[type=number],#desk input[type=password]{backgrou
 #nav button b:before{content:"";width:17px;height:17px;background:currentColor;-webkit-mask:var(--symbol) center/contain no-repeat;mask:var(--symbol) center/contain no-repeat}
 #nav small{color:#64646c}
 #nav button:hover:not(:disabled){background:#ffffff87}
-#nav button.active,#nav button.active:hover{background:white;color:var(--accent);box-shadow:0 1px 5px #00000018}
+#nav button.active,#nav button.active:hover{background:white;color:var(--ink);box-shadow:0 1px 5px #00000018}
 #nav .active small{color:#485d76}
 .panel h2,.panel h3{letter-spacing:-.015em;font-weight:600}
 .panel h2 small,.panel h3 small,.small,.foot,.duel-info{letter-spacing:normal;color:var(--muted)}
@@ -464,7 +464,7 @@ table,.card strong,.duelEntry,.duel-toprow{font-variant-numeric:tabular-nums}
 .squads .panel h3.b{background:#fff5df;color:#88500c}
 .squads .panel h3.d{background:#eaf5ff;color:#175b94}
 .job-picker button,.filters button,.duel-controls button,#duel>.duel-controls:first-of-type button{border-radius:999px}
-.job-picker button.active,.filters button.active,.duel-controls button.active,#duel>.duel-controls:first-of-type button.active{background:var(--accent);border-color:transparent;color:white}
+.job-picker button.active,.filters button.active,.duel-controls button.active,#duel>.duel-controls:first-of-type button.active{background:var(--ink);border-color:transparent;color:white}
 #duel .duelCards{background:#f7f7fa}
 #duel .duelCard{border-radius:14px;border-color:#0000000a;box-shadow:var(--surface-shadow)}
 #duel .duelCard:is(:hover,[aria-expanded=true]){border-color:#007aff8a;box-shadow:0 0 0 2px #007aff12}
@@ -487,3 +487,26 @@ table,.card strong,.duelEntry,.duel-toprow{font-variant-numeric:tabular-nums}
 #nav [data-tab="4"]{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%206H20L16%202M21%2018H4L8%2022M6%2010V14M12%209V15M18%2010V14%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22/%3E%3C/svg%3E")}
 #nav [data-tab="5"]{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%205H9V19H3ZM15%205H21V19H15ZM12%203V21%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22/%3E%3C/svg%3E")}
 #nav [data-tab="6"]{--symbol:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M10%2017a7%207%200%201%200%200-14%207%207%200%201%200%200%2014M15%2015L21%2021%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%20fill%3D%22none%22/%3E%3C/svg%3E")}
+
+/* Keep names and primary numbers neutral across both guilds. */
+#status[hidden]{display:none!important}
+#status[hidden]+#nav{margin-top:12px}
+#status,#status .ok{color:var(--muted)}
+#status .warn{color:#805322}
+body .player-link,#scoreBoard .player-link,.duel-toprow>span:nth-child(2),#duel .duelEntry>span:nth-child(2),.player-table td.name{color:#111!important}
+.player-link:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:3px}
+body .rating-link,.team-score b,.duel-toprow strong,.duel-toprow b{color:var(--ink)!important;font-variant-numeric:tabular-nums}
+#arena,.toolbar button:not(.primary),button[data-action=fields],#goTop{color:var(--ink);background:#f5f5f7}
+#goTop{background:#fff}
+#nav{background:#ebebed}
+#nav button.active b{color:var(--ink)}
+.player-table th,.player-table th button,.player-table .role-filter-link:not(.active){color:#515154}
+.player-table .role-filter-link:not(.active){background:transparent;border-color:transparent}
+.player-table .role-filter-link:hover{text-decoration:underline}
+body .tags .tag,body .honors .tag{border-color:transparent;background:#eeeef0;color:#56565c}
+.squads .panel h3:is(.a,.b,.d),.team-score{background:#f7f7f8;color:var(--ink)}
+.settlement tbody tr:nth-child(n),.stat-wide tbody tr:nth-child(-n+2)>*,.stat-narrow tbody tr>:is(:nth-child(2),:nth-child(3)){background:#fff;color:var(--ink)}
+.settlement tbody tr:nth-child(2),.stat-wide tbody tr:nth-child(2)>*{background:#fafafa}
+.stat-wide tbody tr:first-child>:first-child,.settlement tbody tr:first-child>:first-child,#scoreBoard h3.duel-blue{color:#405d85}
+.stat-wide tbody tr:nth-child(2)>:first-child,.settlement tbody tr:nth-child(2)>:first-child,#scoreBoard h3.duel-red{color:#934e53}
+#duel .duelCard:is(:hover,[aria-expanded=true]){border-color:#a1a1a6;box-shadow:0 1px 6px #0000000c}

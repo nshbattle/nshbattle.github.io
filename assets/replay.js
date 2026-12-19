@@ -132,12 +132,19 @@ async function show(match,token){
   }
   const button=document.createElement('button');
   button.style='font:600 14px system-ui;border:1px solid #dbe7f6;border-radius:14px;background:linear-gradient(110deg,#f8fbff,#edf4ff,#f6f3ff);padding:13px 18px;margin:0 0 12px;width:100%;text-align:left;color:#1558a6;cursor:pointer';
-  function label(){button.textContent='▶　战场回放　·　'+mb(info.bytes)+'　 ·　'+battleEvents(info.data.events).length+' 个事件'+(objectURL?'　·　已载入':'')}
+  function caption(title){
+   button.textContent=title;
+   const note=document.createElement('span');
+   note.style='display:inline-block;margin-left:12px;font:400 12px/1.6 system-ui;color:#526580;vertical-align:middle';
+   note.textContent='收起保留进度，关闭或刷新页面自动清理本地视频缓存';
+   button.append(note)
+  }
+  function label(){caption('▶　战场回放　·　'+mb(info.bytes)+'　 ·　'+battleEvents(info.data.events).length+' 个事件'+(objectURL?'　·　已载入':''))}
   label();root.append(button);wrap.hidden=false;
   button.onclick=async()=>{
    if(root.querySelector('video')){
     const movie=root.querySelector('video'),panel=button.nextElementSibling;
-    if(panel.hidden){panel.hidden=false;button.textContent='收起战场回放　↑'}
+    if(panel.hidden){panel.hidden=false;caption('收起战场回放　↑')}
     else{movie.pause();panel.hidden=true;label()}
     return
    }
@@ -154,7 +161,7 @@ async function show(match,token){
      if(signal.aborted)return;
      objectURL=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));films.set(key,objectURL)
     }
-    button.textContent='收起战场回放　↑';mount(root,info.data,objectURL)
+    caption('收起战场回放　↑');mount(root,info.data,objectURL)
    }catch(e){button.textContent='录像加载失败 · 点击重试或刷新页面'}finally{button.disabled=false}
   }
  }catch(e){if(!signal.aborted){current=null;console.warn('回放暂不可用')}}

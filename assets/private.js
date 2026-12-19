@@ -98,9 +98,26 @@ const privateArchive=(()=>{
   }
   if(remote){
    show('login');
+   action('trafficRefresh',async()=>{
+    const status=node('trafficStatus'),body=node('trafficBody');
+    status.textContent='正在读取…';body.replaceChildren();
+    try{
+     const {hours}=await api('traffic');
+     const day=h=>new Date((h+8)*3600000).toISOString().slice(0,13).replace('T',' ');
+     const today=day(Math.floor(Date.now()/3600000)).slice(0,10);
+     let total=0,again=0;
+     for(const {hour,fresh,back} of hours){
+      const stamp=day(hour);
+      if(stamp.startsWith(today)){total+=fresh+back;again+=back}
+      const row=body.insertRow();
+      for(const value of [stamp+' 时',fresh,back,fresh+back])row.insertCell().textContent=value;
+     }
+     status.textContent=hours.length?'今日访问 '+total+' 次 · 其中回访 '+again+' 次':'暂无访问记录';
+    }catch{status.textContent='暂时无法读取统计，请稍后刷新。'}
+   });
    action('unlock',async()=>{
     key=node('key').value.trim();node('key').value='';
-    await refresh();node('login').hidden=true;show('library');show('importer');show('publish')
+    await refresh();node('login').hidden=true;show('library');show('importer');show('publish');show('traffic');node('trafficRefresh').click()
    });
    action('logout',()=>location.reload());
    action('openSelected',async()=>{if(!ids().length)throw Error('请先勾选场次');await view(await api('open',{ids:ids()}))});

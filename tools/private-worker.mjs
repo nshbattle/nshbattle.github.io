@@ -39,6 +39,19 @@ function reply(data,status=200){return Response.json(data,{status,headers})}
 function hex(bytes){return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 const hash=async s=>hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))));
+async function traffic(env,kind){
+ const db=env.DB.withSession('first-primary'),hour=Math.floor(Date.now()/3600000);
+ const cutoff=hour-719;
+ const queries=[
+  db.prepare('CREATE TABLE IF NOT EXISTS traffic_hours (hour INTEGER PRIMARY KEY,fresh INTEGER NOT NULL,back INTEGER NOT NULL)'),
+  db.prepare('DELETE FROM traffic_hours WHERE hour<?').bind(cutoff)
+ ];
+ if(kind)queries.push(db.prepare('INSERT INTO traffic_hours(hour,fresh,back) VALUES(?,?,?) ON CONFLICT(hour) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back').bind(hour,Number(kind==='new'),Number(kind==='back')));
+ await db.batch(queries);
+ if(kind)return new Response(null,{status:204,headers});
+ const hours=(await db.prepare('SELECT hour,fresh,back FROM traffic_hours WHERE hour>=? ORDER BY hour DESC').bind(cutoff).all()).results;
+ return reply({hours})
+}
 async function handle(request,env){
  const u=new URL(request.url);
  if(request.method==='GET'){
@@ -50,6 +63,10 @@ async function handle(request,env){
   return new Response(body,{headers:{...headers,'Content-Type':page?'text/html;charset=utf-8':u.pathname.endsWith('.css')?'text/css':'application/javascript'}})
  }
  const deny=()=>reply({},403);
+ if(request.method==='POST'&&u.pathname==='/visit'){
+  if(request.headers.get('Origin')!==origin||!['new','back'].includes(u.searchParams.get('kind'))||request.body!==null)return deny();
+  return traffic(env,u.searchParams.get('kind'))
+ }
  if(request.method!=='POST'||u.pathname!=='/api'||request.headers.get('Origin')!==u.origin||request.headers.get('Content-Type')!=='application/json')return deny();
  const auth=request.headers.get('Authorization')||'';
  if(!auth.startsWith('Bearer ')||auth.length>300||!env.DB||!env.ADMIN_KEY||env.ADMIN_KEY.length<32)return deny();
@@ -63,6 +80,7 @@ async function handle(request,env){
  const db=env.DB.withSession('first-primary');
  const sql=(s,...args)=>args.length?db.prepare(s).bind(...args):db.prepare(s);
  const all=async stmt=>(await stmt.all()).results;
+ if(admin&&op==='traffic')return traffic(env);
  if(admin&&op==='list'){
   await db.batch([sql('CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY,file TEXT UNIQUE,body TEXT NOT NULL)'),sql('CREATE TABLE IF NOT EXISTS grants (id TEXT PRIMARY KEY,digest TEXT UNIQUE,ids TEXT NOT NULL,until INTEGER NOT NULL)')]);
   const reports=await all(sql('SELECT id,file FROM reports ORDER BY file DESC'));

@@ -33,7 +33,7 @@ function battleSignature(m){
 }
 const privateArchive=(()=>{
  const cache=new Map(),remote=document.documentElement.hasAttribute('data-remote');
- let key='',pending=[];
+ let key='',pending=[],readToken='';
  const node=id=>document.getElementById(id);
  const note=s=>node('notice').textContent=s;
  const show=id=>node(id).hidden=false;
@@ -49,7 +49,8 @@ const privateArchive=(()=>{
   if(!r.ok)throw Error(r.status===403?'未获授权，或链接已失效。':r.status===409?'战报重复，请核对。':'操作未完成，请核对文件或后台设置。');
   return r.json()
  }
- async function view(list){
+ async function view(list,access=''){
+  readToken=access;
   if(!list.length)throw Error('请选择场次');
   const people=new Map(),matches=list.map((m,i)=>({...m,path:'data/practice/matches/'+i}));
   for(const m of matches)for(const g of m.guilds){
@@ -93,7 +94,7 @@ const privateArchive=(()=>{
   if(ticket){
    history.replaceState(null,'',location.pathname);
    node('deskTitle').textContent='专属战报';
-   try{await view(await api('shared',{},ticket))}catch(e){note(e.message)}
+   try{await view(await api('shared',{},ticket),ticket)}catch(e){note(e.message)}
    return
   }
   if(remote){
@@ -138,10 +139,10 @@ const privateArchive=(()=>{
    action('trafficMore',()=>visits(true));
    action('unlock',async()=>{
     key=node('key').value.trim();node('key').value='';
-    await refresh();node('login').hidden=true;show('library');show('importer');show('publish');show('traffic');node('trafficRefresh').click()
+    await refresh();if(typeof battleFilms!=='undefined')battleFilms.manage(key);node('login').hidden=true;show('library');show('importer');show('publish');show('traffic');node('trafficRefresh').click()
    });
    action('logout',()=>location.reload());
-   action('openSelected',async()=>{if(!ids().length)throw Error('请先勾选场次');await view(await api('open',{ids:ids()}))});
+   action('openSelected',async()=>{if(!ids().length)throw Error('请先勾选场次');await view(await api('open',{ids:ids()}),key)});
    action('grant',async()=>{
     const selected=ids();if(!selected.length||selected.length>2)throw Error('请选择一至两场');
     const {token}=await api('grant',{ids:selected,days:+node('ttl').value});
@@ -169,5 +170,6 @@ const privateArchive=(()=>{
    }catch(err){note(err.message)}finally{picker.disabled=false}
   }
  }
- return {init,read:path=>{if(!cache.has(path))throw Error('超出本次查看范围');return cache.get(path)}}
+ return {init,showFilm:m=>battleFilms.show(m.filmKey,readToken),read:path=>{if(!cache.has(path))throw Error('超出本次查看范围');return cache.get(path)}}
 })();
+

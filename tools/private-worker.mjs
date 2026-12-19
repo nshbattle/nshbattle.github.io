@@ -63,10 +63,86 @@ async function traffic(env,kind,cf={},offset=0,visitor=""){
  const places=(await db.prepare('SELECT * FROM ('+source+') WHERE minute>=? ORDER BY minute DESC,visitor,country,region,city LIMIT 101 OFFSET ?').bind(...(visitor?[visitor]:[]),minute-43199,offset).all()).results;
  return reply({hours,places:places.slice(0,100),more:places.length>100})
 }
+// Videos use immutable chunks. Only committed sessions are readable.
+const block=524288,budget=256*1048576;
+async function archive(request,env,u,admin=false,digest=''){
+ const pub=request.method==='GET',param=k=>u.searchParams.get(k)||'',op=param('op'),match=param('match'),id=param('id'),i=Number(param('part'));
+ const db=env.DB.withSession('first-primary'),q=(s,...a)=>a.length?db.prepare(s).bind(...a):db.prepare(s);
+ const h={...headers,...(pub?{'Access-Control-Allow-Origin':origin}:{})};
+ const send=(o,status=200)=>Response.json(o,{headers:h,status}),deny=()=>send({},403);
+ const publicMatch=/^data\/(official\/)?matches\/[^?#]+\.json$/.test(match)&&match.length<350;
+ if(!admin){
+  if(!['meta','chunk'].includes(op))return deny();
+  if(pub){if(!publicMatch)return deny()}
+  else{
+   if(!/^private:[0-9a-f]{64}$/.test(match))return deny();
+   const grant=await q('SELECT ids FROM grants WHERE digest=? AND (until=0 OR until>?)',digest,Date.now()).first();
+   if(!grant||!JSON.parse(grant.ids).includes(match.slice(8)))return deny()
+  }
+ }
+ if(admin&&op==='catalog'){
+  await db.batch([q('CREATE TABLE IF NOT EXISTS films(id TEXT PRIMARY KEY,fixture TEXT UNIQUE NOT NULL,bytes INTEGER NOT NULL,info TEXT NOT NULL,ready INTEGER DEFAULT 0)'),q('CREATE TABLE IF NOT EXISTS pieces(film TEXT,part INTEGER,body TEXT NOT NULL,PRIMARY KEY(film,part))')]);
+  const fixtures=(await Promise.all(['data','data/official'].map(async root=>{
+   const r=await fetch(origin+'/'+root+'/index.json',{redirect:'error'});
+   if(!r.ok)return [];
+   return (await r.json()).matches.map(m=>[m.path,(root==='data'?'公开约战':'正式联赛')+' · '+m.file])
+  }))).flat();
+  const priv=(await q('SELECT id,file FROM reports ORDER BY file DESC').all()).results;
+  return send({fixtures:fixtures.concat(priv.map(r=>['private:'+r.id,'私密 · '+r.file])),films:(await q('SELECT id,fixture,bytes,ready FROM films').all()).results,budget,block})
+ }
+ if(op==='meta'){
+  if(!await q("SELECT name FROM sqlite_master WHERE name='films'").first())return send(null);
+  const row=await q('SELECT id,bytes,info FROM films WHERE fixture=? AND ready=1',match).first();
+  return send(row?{id:row.id,bytes:row.bytes,data:JSON.parse(row.info),block}:null)
+ }
+ if(admin&&op==='start'){
+  if(!publicMatch){
+   if(!/^private:[0-9a-f]{64}$/.test(match)||!await q('SELECT id FROM reports WHERE id=?',match.slice(8)).first())return deny()
+  }else{
+   const root=match.startsWith('data/official/')?'data/official':'data';
+   const index=await (await fetch(origin+'/'+root+'/index.json',{redirect:'error'})).json();
+   if(!index.matches.some(m=>m.path===match))return deny()
+  }
+  if(+request.headers.get('content-length')>450000)return send({},413);
+  const {bytes,data}=await request.json();
+  if(!Number.isSafeInteger(bytes)||bytes<32||bytes>90*1048576||!data?.initial||!['changes','events','clock'].every(k=>Array.isArray(data[k])))return send({},400);
+  const uid=crypto.randomUUID();
+  const ok=await q('INSERT OR IGNORE INTO films(id,fixture,bytes,info) SELECT ?,?,?,? WHERE (SELECT COALESCE(SUM(bytes),0) FROM films)+?<=? RETURNING id',uid,match,bytes,JSON.stringify(data),bytes,budget).first();
+  return ok?send(ok):send({},409)
+ }
+ if(!/^[a-f0-9-]{36}$/.test(id))return deny();
+ if(op==='chunk'&&Number.isSafeInteger(i)&&i>=0){
+  const row=await q('SELECT body FROM pieces JOIN films ON films.id=pieces.film WHERE film=? AND part=? AND fixture=? AND ready=1',id,i,match).first();
+  if(!row)return send({},404);
+  return new Response(row.body,{headers:{...h,'Content-Type':'application/octet-stream'}})
+ }
+ if(!admin)return deny();
+ if(op==='remove'){
+  await db.batch([q('DELETE FROM pieces WHERE film=? AND EXISTS(SELECT 1 FROM films WHERE id=? AND fixture=?)',id,id,match),q('DELETE FROM films WHERE id=? AND fixture=?',id,match)]);
+  return send({ok:true})
+ }
+ const row=await q('SELECT bytes FROM films WHERE id=? AND fixture=? AND ready=0',id,match).first();
+ if(!row)return send({},409);
+ if(op==='put'){
+  const size=Math.min(block,row.bytes-i*block);
+  if(!Number.isSafeInteger(i)||i<0||size<=0||Number(request.headers.get('content-length'))!==4*Math.ceil(size/3))return send({},413);
+  const body=await request.text();
+  if(body.length!==4*Math.ceil(size/3)||(!i&&atob(body.slice(0,16)).slice(4,8)!=='ftyp'))return send({},400);
+  await q('INSERT OR IGNORE INTO pieces(film,part,body) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM films WHERE id=? AND ready=0)',id,i,body,id).run();
+  return send({ok:true})
+ }
+ if(op==='finish'){
+  const ok=await q('UPDATE films SET ready=1 WHERE id=? AND (SELECT COUNT(*) FROM pieces WHERE film=?)=? RETURNING id',id,id,Math.ceil(row.bytes/block)).first();
+  return ok?send(ok):send({},409)
+ }
+ return deny()
+}
+
 async function handle(request,env){
  const u=new URL(request.url);
+ if(request.method==='GET'&&u.pathname==='/film')return archive(request,env,u);
  if(request.method==='GET'){
-  if(!['/','/assets/private.js','/assets/review.js','/assets/app-v2.js','/assets/style-v2.css'].includes(u.pathname))return reply({},404);
+  if(!['/','/assets/replay.js','/assets/private.js','/assets/review.js','/assets/app-v2.js','/assets/style-v2.css'].includes(u.pathname))return reply({},404);
   const page=u.pathname==='/';
   const r=await fetch(origin+(page?'/private.html':u.pathname)+u.search,{redirect:'manual'});
   if(!r.ok)return reply({},502);
@@ -80,13 +156,14 @@ async function handle(request,env){
   if(code&&!/^[0-9a-f]{12}$/.test(code))return deny();
   return traffic(env,u.searchParams.get('kind'),request.cf||{},0,code)
  }
- if(request.method!=='POST'||u.pathname!=='/api'||request.headers.get('Origin')!==u.origin||request.headers.get('Content-Type')!=='application/json')return deny();
+ if(request.method!=='POST'||!['/film','/api'].includes(u.pathname)||request.headers.get('Origin')!==u.origin||request.headers.get('Content-Type')!==(u.pathname==='/film'?'application/octet-stream':'application/json'))return deny();
  const auth=request.headers.get('Authorization')||'';
  if(!auth.startsWith('Bearer ')||auth.length>300||!env.DB||!env.ADMIN_KEY||env.ADMIN_KEY.length<32)return deny();
  const token=auth.slice(7),digest=await hash(token),secret=await hash(env.ADMIN_KEY);
  let diff=0;for(let i=0;i<64;i++)diff|=digest.charCodeAt(i)^secret.charCodeAt(i);
  const admin=diff===0;
  if(!admin&&!/^[a-f0-9]{64}$/.test(token))return deny();
+ if(u.pathname==='/film')return archive(request,env,u,admin,digest);
  if(+request.headers.get('Content-Length')>500000)return reply({},413);
  const {op,inputs,ids,days,id,visitor}=await request.json();
  if(!admin&&op!=='shared')return deny();
@@ -118,7 +195,7 @@ async function handle(request,env){
   selected=JSON.parse(grant.ids)
  }
  if(!['grant','open','shared'].includes(op)||!Array.isArray(selected)||!selected.length||selected.length>(op==='open'?50:2)||!selected.every(i=>typeof i==='string'&&/^[0-9a-f]{64}$/.test(i)))return deny();
- const rows=await all(sql('SELECT body FROM reports WHERE id IN ('+selected.map(()=>'?').join(',')+') ORDER BY file',...selected));
+ const rows=await all(sql('SELECT id,body FROM reports WHERE id IN ('+selected.map(()=>'?').join(',')+') ORDER BY file',...selected));
  if(rows.length!==selected.length)return deny();
  if(op==='grant'){
   if(![0,1,7,30].includes(days))return deny();
@@ -126,6 +203,7 @@ async function handle(request,env){
   await sql('INSERT INTO grants VALUES(?,?,?,?)',random(),await hash(token),JSON.stringify(selected),days?Date.now()+days*86400000:0).run();
   return reply({token})
  }
- return reply(rows.map(r=>JSON.parse(r.body)))
+ return reply(rows.map(r=>({...JSON.parse(r.body),filmKey:"private:"+r.id})))
 }
 export default {async fetch(request,env){try{return await handle(request,env)}catch{return reply({},400)}}};
+

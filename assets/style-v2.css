@@ -698,3 +698,19 @@ td.support-key,.duty-key span:last-child{--role-wash:#eefaf6;--tint:#05ad8317;--
 @media screen and (min-width:1000px) and (max-width:1200px){
  body .player-table:has(.rank-squad-links) :is(th,td){padding-inline:2px;font-size:12px}
 }
+
+/* Keep profession tables on one column grid, including short teams. */
+#view:has(.job-picker) .scroll:has(> .player-table){max-height:none;scrollbar-gutter:auto}
+#view:has(.job-picker) table.player-table{table-layout:fixed;width:100%;min-width:1040px;font-variant-numeric:tabular-nums}
+#view:has(.job-picker) .player-table :is(th,td){padding-inline:3px;text-align:center}
+#view:has(.job-picker) .player-table th{width:auto;white-space:normal}
+#view:has(.job-picker) .player-table th:first-child{width:3%}
+#view:has(.job-picker) .player-table th:nth-child(2){width:11%}
+#view:has(.job-picker) .player-table th:nth-child(3){width:7%}
+#view:has(.job-picker) .player-table th:nth-child(4){width:6%}
+#view:has(.job-picker) .player-table th:nth-child(5){width:10%}
+#view:has(.job-picker) .player-table th:is(:nth-child(6),:nth-child(7),:nth-child(14),:nth-child(16)){width:4.25%}
+#view:has(.job-picker) .player-table :is(.name,.group,.player-link,.tags){white-space:normal;overflow-wrap:anywhere;max-width:100%;flex-wrap:wrap}
+@media(max-width:1380px){
+ #view:has(.job-picker) .player-table :is(th,td,button){font-size:12px;padding-inline:1px}
+}

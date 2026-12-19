@@ -714,3 +714,18 @@ td.support-key,.duty-key span:last-child{--role-wash:#eefaf6;--tint:#05ad8317;--
 @media(max-width:1380px){
  #view:has(.job-picker) .player-table :is(th,td,button){font-size:12px;padding-inline:1px}
 }
+
+/* Group details share widths regardless of names, awards and row count. */
+#group-summary ~ .panel .scroll{max-height:none;height:auto;scrollbar-gutter:auto}
+#group-summary ~ .panel .player-table{table-layout:fixed;width:100%;min-width:960px;font-variant-numeric:tabular-nums}
+#group-summary ~ .panel .player-table :is(th,td){text-align:center;padding-inline:3px}
+#group-summary ~ .panel .player-table th{width:auto;white-space:normal}
+#group-summary ~ .panel .player-table th:first-child{width:3%}
+#group-summary ~ .panel .player-table th:nth-child(2){width:12%}
+#group-summary ~ .panel .player-table th:nth-child(3){width:8%}
+#group-summary ~ .panel .player-table th:nth-child(4){width:7%}
+#group-summary ~ .panel .player-table th:is(:nth-child(5),:nth-child(6),:nth-child(13),:nth-child(15)){width:4.5%}
+#group-summary ~ .panel .player-table :is(.name,.player-link,.tags){white-space:normal;overflow-wrap:anywhere;max-width:100%;flex-wrap:wrap}
+@media(max-width:1280px){
+ #group-summary ~ .panel .player-table :is(th,td,button){font-size:12px;padding-inline:1px}
+}

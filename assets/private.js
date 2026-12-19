@@ -98,23 +98,32 @@ const privateArchive=(()=>{
   }
   if(remote){
    show('login');
-   action('trafficRefresh',async()=>{
-    const status=node('trafficStatus'),body=node('trafficBody');
-    status.textContent='正在读取…';body.replaceChildren();
+   const names={Beijing:'北京',Shanghai:'上海',Tianjin:'天津',Chongqing:'重庆',Guangdong:'广东',Guangxi:'广西',Zhejiang:'浙江',Jiangsu:'江苏',Fujian:'福建',Shandong:'山东',Sichuan:'四川',Shaanxi:'陕西',Shanxi:'山西',Anhui:'安徽',Hubei:'湖北',Hunan:'湖南',Hebei:'河北',Henan:'河南',Jiangxi:'江西',Hainan:'海南',Guizhou:'贵州',Yunnan:'云南',Liaoning:'辽宁',Jilin:'吉林',Heilongjiang:'黑龙江',Gansu:'甘肃',Qinghai:'青海',Ningxia:'宁夏',Xinjiang:'新疆',Tibet:'西藏','Inner Mongolia':'内蒙古',Guangzhou:'广州',Foshan:'佛山',Shenzhen:'深圳',Dongguan:'东莞',Zhongshan:'中山',Zhuhai:'珠海',Huizhou:'惠州',Hangzhou:'杭州',Chengdu:'成都',Nanjing:'南京',Suzhou:'苏州',Wuhan:'武汉',Changsha:'长沙',Xiamen:'厦门',Tokyo:'东京',Osaka:'大阪','Hong Kong':'香港',Macau:'澳门'};
+   function place({country,region,city}){
+    let label=country;
+    try{label=new Intl.DisplayNames(['zh-CN'],{type:'region'}).of(country)}catch{}
+    return [...new Set([country==='CN'&&(region||city)?'':label,region,city].filter(Boolean).map(x=>Object.hasOwn(names,x)?names[x]:x))].join(' · ')||'未知地区'
+   }
+   async function visits(append){
+    const status=node('trafficStatus'),body=node('trafficBody'),next=node('trafficMore');
+    if(!append){body.replaceChildren();next.hidden=true}
+    status.textContent='正在读取…';
     try{
-     const {hours}=await api('traffic');
-     const day=h=>new Date((h+8)*3600000).toISOString().slice(0,13).replace('T',' ');
-     const today=day(Math.floor(Date.now()/3600000)).slice(0,10);
+     const {hours,places=[],more}=await api('traffic',{id:body.rows.length});
+     const stamp=m=>new Date((m+480)*60000).toISOString().slice(0,16).replace('T',' ');
+     const today=stamp(Math.floor(Date.now()/60000)).slice(0,10);
      let total=0,again=0;
-     for(const {hour,fresh,back} of hours){
-      const stamp=day(hour);
-      if(stamp.startsWith(today)){total+=fresh+back;again+=back}
+     for(const h of hours)if(stamp(h.hour*60).startsWith(today)){total+=h.fresh+h.back;again+=h.back}
+     for(const v of places){
       const row=body.insertRow();
-      for(const value of [stamp+' 时',fresh,back,fresh+back])row.insertCell().textContent=value;
+      for(const value of [stamp(v.minute),place(v),v.fresh,v.back,v.fresh+v.back])row.insertCell().textContent=value;
      }
-     status.textContent=hours.length?'今日访问 '+total+' 次 · 其中回访 '+again+' 次':'暂无访问记录';
+     next.hidden=!more;
+     status.textContent='今日访问 '+total+' 次 · 其中回访 '+again+' 次'+(body.rows.length?'':' · 暂无地区记录');
     }catch{status.textContent='暂时无法读取统计，请稍后刷新。'}
-   });
+   }
+   action('trafficRefresh',()=>visits(false));
+   action('trafficMore',()=>visits(true));
    action('unlock',async()=>{
     key=node('key').value.trim();node('key').value='';
     await refresh();node('login').hidden=true;show('library');show('importer');show('publish');show('traffic');node('trafficRefresh').click()

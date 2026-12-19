@@ -57,7 +57,7 @@ async function traffic(env,kind,cf={},offset=0,visitor=""){
   else queries.push(db.prepare('INSERT INTO traffic_places VALUES(?,?,?,?,?,?) ON CONFLICT(minute,country,region,city) DO UPDATE SET fresh=fresh+excluded.fresh,back=back+excluded.back').bind(minute,...place,Number(kind==='new'),Number(kind==='back')));
  }
  await db.batch(queries);
- if(kind)return new Response(null,{status:204,headers});
+ if(kind)return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Origin':origin}});
  const hours=(await db.prepare('SELECT hour,fresh,back FROM traffic_hours WHERE hour>=? ORDER BY hour DESC').bind(cutoff).all()).results;
  const source=visitor?'SELECT * FROM traffic_codes WHERE visitor=?':"SELECT * FROM traffic_codes UNION ALL SELECT minute,'' AS visitor,country,region,city,fresh,back FROM traffic_places";
  const places=(await db.prepare('SELECT * FROM ('+source+') WHERE minute>=? ORDER BY minute DESC,visitor,country,region,city LIMIT 101 OFFSET ?').bind(...(visitor?[visitor]:[]),minute-43199,offset).all()).results;
